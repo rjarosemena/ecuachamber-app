@@ -1,0 +1,21 @@
+@page
+@model Ecuachamber.Web.Pages.Admin.StaffModel
+@{ ViewData["Title"] = "Staff & roles"; }
+<h1 class="h2">Staff & roles</h1>
+<p class="text-sm text-muted"><strong>Staff</strong> can manage members, events, content and the CRM. <strong>Admins</strong> can also edit tiers and roles. Search to promote any user.</p>
+<form class="filters"><input name="q" value="@Model.Q" placeholder="Search users" class="input" /><button class="btn btn-primary">Search</button></form>
+<div class="card flush">
+    <table class="table">
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
+        <tbody>
+            @foreach (var (u, role) in Model.Users)
+            {
+                <tr><td>@u.FullName</td><td>@u.Email</td>
+                    <td>@if (u.Id == Model.MyId) { @role } else {
+                        <form method="post" asp-route-q="@Model.Q" class="row"><input type="hidden" name="userId" value="@u.Id" />
+                            <select name="role" class="input" style="width:auto">@foreach (var r in new[] { "Member", Roles.Staff, Roles.Admin }) { <option selected="@(r == role)">@r</option> }</select>
+                            <button class="btn btn-outline btn-sm">Save</button></form> }</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

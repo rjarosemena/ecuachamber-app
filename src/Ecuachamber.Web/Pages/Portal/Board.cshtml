@@ -1,0 +1,41 @@
+@page
+@model Ecuachamber.Web.Pages.Portal.BoardModel
+@{ ViewData["Title"] = "Needs & offers board"; var typeFilter = Model.Type?.ToLowerInvariant() ?? ""; }
+<h1 class="h2">Needs & offers board</h1>
+<p class="text-sm text-muted">Post what your business needs or what you can offer other members. Members reply directly by email.</p>
+@if (Model.MyMemberId is not null)
+{
+    <details class="card" open="@(!ViewData.ModelState.IsValid)">
+        <summary>+ New post</summary>
+        <form method="post" asp-page-handler="Create" class="form-grid">
+            <div asp-validation-summary="All" class="validation-summary-errors span-all"></div>
+            <select asp-for="NewType" class="input"><option value="Need">I need…</option><option value="Offer">I offer…</option></select>
+            <select asp-for="NewCategory" class="input">@foreach (var c in BoardModel.Categories) { <option>@c</option> }</select>
+            <input asp-for="NewTitle" placeholder="Short title" class="input span-all" required />
+            <textarea asp-for="NewBody" placeholder="Details" rows="4" class="input span-all" required></textarea>
+            <div><button class="btn btn-primary">Post to board</button></div>
+        </form>
+    </details>
+}
+<div class="row">
+    @foreach (var (v, l) in new[] { ("", "All"), ("need", "Needs"), ("offer", "Offers") })
+    {
+        <a href="?type=@v" class="btn btn-sm @(typeFilter == v ? "btn-primary" : "btn-outline")">@l</a>
+    }
+</div>
+@foreach (var p in Model.Posts)
+{
+    <div class="card @(p.Status == PostStatus.Closed ? "dim" : "")">
+        <div class="row">@Ui.Badge(p.Type)<span class="tag" style="margin:0">@p.Category</span>@if (p.Status == PostStatus.Closed) { @Ui.Badge("closed") }<span class="ml-auto text-xs text-muted">@Fmt.Date(p.CreatedAt)</span></div>
+        <h2 class="bold text-navy mt-1">@p.Title</h2>
+        <p class="text-sm pre">@p.Body</p>
+        <div class="row text-sm">
+            <span class="text-muted">@p.Member.DisplayName</span>
+            @if (p.Status == PostStatus.Open) { <a href="mailto:@p.Member.User.Email?subject=@Uri.EscapeDataString("Re: " + p.Title)">Reply by email</a> }
+            @if (p.MemberId == Model.MyMemberId && p.Status == PostStatus.Open)
+            {
+                <form method="post" asp-page-handler="Close" asp-route-id="@p.Id" class="ml-auto"><button class="btn btn-outline btn-sm">Mark as closed</button></form>
+            }
+        </div>
+    </div>
+}

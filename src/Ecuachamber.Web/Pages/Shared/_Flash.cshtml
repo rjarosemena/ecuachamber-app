@@ -1,0 +1,3 @@
+@if (TempData["Flash"] is string ok) { <div class="notice notice-success">@ok</div> }
+@if (TempData["FlashError"] is string err) { <div class="notice notice-error">@err</div> }
+<div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>

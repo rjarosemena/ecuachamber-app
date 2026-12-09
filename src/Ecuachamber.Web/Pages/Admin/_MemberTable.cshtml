@@ -1,0 +1,11 @@
+@model List<Member>
+<table class="table">
+    <thead><tr><th>Member</th><th>Tier</th><th>Expires</th><th>Days</th><th>Last reminder</th><th>Status</th></tr></thead>
+    <tbody>
+        @foreach (var m in Model)
+        {
+            <tr><td><a href="/Admin/Members/Detail/@m.Id">@m.DisplayName</a><div class="text-xs text-muted">@m.User.Email</div></td><td>@m.Tier.Name</td><td>@Fmt.Date(m.ExpiresAt)</td>
+                <td>@(Fmt.DaysUntil(m.ExpiresAt)?.ToString() ?? "—")</td><td>@(m.LastReminderDays is int d ? $"{d}-day" : "—")</td><td>@Ui.Badge(m.Status)</td></tr>
+        }
+    </tbody>
+</table>

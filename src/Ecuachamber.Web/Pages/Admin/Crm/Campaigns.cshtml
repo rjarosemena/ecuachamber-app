@@ -1,0 +1,27 @@
+@page
+@model Ecuachamber.Web.Pages.Admin.Crm.CampaignsModel
+@{ ViewData["Title"] = "Campaigns"; }
+<h1 class="h2">Campaigns</h1>
+<div class="card flush">
+    <table class="table">
+        <thead><tr><th>Campaign</th><th>Audience</th><th>Status</th><th>Sent</th><th>Recipients</th></tr></thead>
+        <tbody>
+            @foreach (var c in Model.Campaigns)
+            {
+                <tr><td><a href="/Admin/Crm/Campaign/@c.Id" class="bold">@c.Name</a><div class="text-xs text-muted">@c.Subject</div></td><td>@(c.Segment?.Name ?? "All subscribed")</td><td>@Ui.Badge(c.Status)</td><td>@Fmt.Date(c.SentAt)</td><td>@(c.RecipientCount > 0 ? c.RecipientCount : "—")</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<details class="card" open="@(Model.Campaigns.Count == 0)">
+    <summary>+ New campaign</summary>
+    <form method="post" class="stack-sm">
+        <div class="form-grid">
+            <input name="name" placeholder="Internal name" class="input" required />
+            <select name="segmentId" class="input"><option value="">All subscribed contacts</option>@foreach (var s in Model.Segments) { <option value="@s.Id">@s.Name</option> }</select>
+        </div>
+        <input name="subject" placeholder="Email subject" class="input" required />
+        <textarea name="body" rows="8" placeholder="Hi {{firstName}},&#10;&#10;Write your message. Blank lines separate paragraphs, **bold** works." class="input" required></textarea>
+        <div><button class="btn btn-primary">Save draft</button></div>
+    </form>
+</details>

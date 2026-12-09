@@ -1,17 +1,21 @@
-# Ecuachamber — Ecuadorian American Chamber of Commerce web app
+# Ecuachamber web app
 
-Public website, membership signup and renewals, member portal, events, gallery, mailing CRM and admin dashboard in one Next.js app.
+Website, member portal, events, mailing CRM and admin for the Ecuadorian American Chamber of Commerce.
+Built with **ASP.NET Core Razor Pages on .NET 10**, EF Core 10 and ASP.NET Core Identity.
 
-## Quick start
+## Run it
+
+Requires the .NET 10 SDK.
 
 ```bash
-npm install
-cp .env.example .env        # defaults work as-is for local testing
-npm run db:seed             # creates data/ecuachamber.db with demo content
-npm run dev                 # http://localhost:3000
+dotnet run --project src/Ecuachamber.Web
+# open http://localhost:5000
 ```
 
-Demo logins (change or remove before going live):
+On first start the app creates `src/Ecuachamber.Web/data/ecuachamber.db` (SQLite), applies migrations and seeds demo data.
+Delete that file to start over.
+
+### Demo logins
 
 | Role   | Email                          | Password      |
 |--------|--------------------------------|---------------|
@@ -19,39 +23,56 @@ Demo logins (change or remove before going live):
 | Staff  | staff@ecuachamber.example      | ChangeMe123!  |
 | Member | maria@andescoffee.example      | Member123!    |
 
-`npm run db:reset` wipes and re-seeds the database.
+The membership tiers and the chamber's address are real; every member, event, post and photo in the seed is fictional.
+Turn the seed off with `Database:SeedDemoData=false` and change the admin password before going live.
 
-## What's included
+## What's inside
 
-**Public site**: home, about, membership tiers, online signup (`/join`), events with registration, news, gallery, member benefits overview, public directory, contact form, newsletter signup, unsubscribe page.
+- **Public site**: home, about, membership tiers, online signup with payment, events with registration, news, gallery, benefits, public directory, contact form, newsletter signup.
+- **Member portal** (`/Portal`): dashboard, billing and renewal (early renewal, auto-renew), member benefits by tier, vendor apps (link or single sign-on token), member directory, needs and offers board, my events, profile and password.
+- **Admin** (`/Admin`, staff and admins): KPIs, members, payments (online and offline), renewals, tiers, events with check-in, news, gallery uploads, benefits, vendor apps, board moderation, contact messages, email log, staff accounts, CSV exports.
+- **Mailing CRM** (`/Admin/Crm`): contacts with tags and CSV import, rule-based segments (tags, member status, tier, source), campaigns with `{{firstName}}` and `{{company}}` merge fields, one-click unsubscribe.
+- **Renewals**: a daily background job expires lapsed members and sends 30-day and 7-day reminders. It can also run from Admin > Renewals or `GET /api/cron/renewals` with `Authorization: Bearer <CronSecret>`.
 
-**Member portal** (`/portal`): membership status and renewal reminders, renew or change tier, payment history and receipts, exclusive benefits (unlocked by tier level), vendor apps with signed sign-in handoff, full member directory with contact details, needs & offers board, my event registrations, profile/directory listing, password change.
+## Integration points
 
-**Admin** (`/admin`, staff and admin roles): dashboard KPIs, members (search, edit, manual add, record check/cash/Zelle payments, staff notes), renewals (expiring list + run reminder job), payments, tiers editor, events (create/edit, registrations, check-in, CSV export), needs & offers moderation, benefits, vendor apps, mailing CRM (contacts with tags, CSV import/export, dynamic segments, campaigns with preview and send), email log, news, gallery, contact inbox, staff roles.
+Payments and email are mocked by default so everything works locally.
 
-## Architecture
+| Setting | Values | Notes |
+|---|---|---|
+| `Payments:Provider` | `Mock`, `Stripe` | Stripe uses Checkout. Set `StripeSecretKey` and `StripeWebhookSecret`, and point a webhook at `/api/webhooks/stripe` (`checkout.session.completed`). |
+| `Email:Provider` | `Mock`, `Resend` | Set `ResendApiKey` and `From`. Every email is also logged in Admin > Emails. |
+| `Integrations:VendorSsoSecret` | string | HS256 key used to sign the `ec_token` passed to Token-type vendor apps. Share it with the vendor. |
+| `Integrations:CronSecret` | string | Required to call the cron endpoint. |
+| `Site:BaseUrl` | URL | Used in links inside emails and payment redirects. |
+| `Site:TimeZone` | IANA zone | Dates are stored in UTC and shown in this zone. |
 
-- Next.js 16 (App Router, server components + server actions), TypeScript, Tailwind CSS 4
-- Drizzle ORM. SQLite for development (`src/lib/db`); migrations in `drizzle/` run automatically on startup
-- Auth: email/password (bcrypt), server-side sessions in the DB, httpOnly cookie. Roles: member, staff, admin
-- `src/proxy.ts` redirects signed-out visitors away from `/portal` and `/admin`; layouts enforce roles and active membership
+All payment fulfilment goes through `BillingService.MarkPaidAsync`, and all email goes through `EmailService`, so adding another provider means implementing `IPaymentProvider` or `IEmailProvider`.
 
-### Integration points
+Use environment variables or user secrets for keys in production (for example `Payments__StripeSecretKey`).
 
-| Concern  | File | Today | Production |
-|----------|------|-------|------------|
-| Payments | `src/lib/integrations/payments.ts` | `mock`: built-in test checkout at `/pay/[id]` | `stripe`: Stripe Checkout + webhook at `/api/webhooks/stripe` |
-| Email    | `src/lib/integrations/email.ts` | `mock`: stored in Admin > Email log | `resend` (or add SendGrid/SES/Postmark with the same interface) |
-| Renewals | `src/lib/billing.ts` `runRenewalJob()` | Admin > Renewals button | Daily cron hitting `/api/cron/renewals` with `CRON_SECRET` |
-| Vendor SSO | `src/app/portal/apps/[id]/launch/route.ts` | HS256 token in `?ec_token=` | Same, or OIDC/SAML per vendor |
-| Photos   | Admin > Gallery (image URLs) | URLs | Add uploads via Vercel Blob / S3 |
+## Database
 
-All payments, whatever the source (test checkout, Stripe webhook, staff recording a check), are fulfilled by `markPaymentPaid()` in `src/lib/billing.ts`, which activates/extends memberships one year, confirms event registrations and emails a receipt.
+SQLite is the default. For SQL Server set:
 
-### Database in production
+```json
+"Database": { "Provider": "SqlServer" },
+"ConnectionStrings": { "Default": "Server=...;Database=Ecuachamber;..." }
+```
 
-The app awaits every query, so the driver can be swapped in `src/lib/db/index.ts`. Easiest path: Turso/libSQL (keeps this SQLite schema). For Postgres (e.g. Neon), port `schema.ts` to `drizzle-orm/pg-core` and regenerate migrations.
+The included migration targets SQLite. For SQL Server, generate a fresh migration set against it:
 
-## Scripts
+```bash
+dotnet tool restore
+dotnet ef migrations add Initial --project src/Ecuachamber.Web -o Data/Migrations/SqlServer
+```
 
-`dev`, `build`, `start`, `lint`, `typecheck`, `db:generate` (after schema changes), `db:seed`, `db:reset`.
+Uploaded gallery photos go to `wwwroot/uploads`. On cloud hosting, move them to blob storage.
+
+## Tests
+
+```bash
+dotnet test
+```
+
+Integration tests run the real app against a temporary SQLite database.

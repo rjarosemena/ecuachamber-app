@@ -1,0 +1,51 @@
+@page
+@model Ecuachamber.Web.Pages.Portal.BillingModel
+@{ ViewData["Title"] = "Membership & billing"; var m = Model.Me.Member; }
+<h1 class="h2">Membership & billing</h1>
+@if (Request.Query.ContainsKey("paid")) { <div class="notice notice-success">Payment received. Thank you! Your receipt was emailed.</div> }
+@if (Request.Query.ContainsKey("failed")) { <div class="notice notice-warn">The payment was declined. Please try again.</div> }
+@if (m is null)
+{
+    <div class="notice">No membership yet. <a href="/Membership" class="bold">Choose a tier</a></div>
+}
+else
+{
+    <div class="grid-2">
+        <div class="card stack-sm">
+            <h2 class="h3">Current membership</h2>
+            <p><span class="text-muted">Tier:</span> <strong>@m.Tier.Name</strong> (@Fmt.Money(m.Tier.Price)/yr)</p>
+            <p><span class="text-muted">Status:</span> @Ui.Badge(m.Status)</p>
+            <p><span class="text-muted">Member since:</span> @Fmt.Date(m.JoinedAt)</p>
+            <p><span class="text-muted">Expires:</span> @Fmt.Date(m.ExpiresAt)</p>
+            <form method="post" asp-page-handler="AutoRenew" class="row text-sm">
+                <label class="check"><input type="checkbox" name="autoRenew" value="true" checked="@m.AutoRenew" /> Remind me and renew automatically each year</label>
+                <button class="btn btn-outline btn-sm ml-auto">Save</button>
+            </form>
+            <p class="text-xs text-muted">Automatic card charges start once Stripe is connected; until then we'll email you a renewal link.</p>
+        </div>
+        <form method="post" asp-page-handler="Renew" class="card stack-sm">
+            <h2 class="h3">@(m.Status switch { MemberStatus.Pending => "Complete payment", MemberStatus.Active => "Renew early or change tier", _ => "Renew membership" })</h2>
+            <p class="text-sm text-muted">@(m.Status == MemberStatus.Active ? "Renewing early adds one year to your current expiry date." : "Your membership activates for one year as soon as payment clears.")</p>
+            <select name="tierId" class="input">
+                @foreach (var t in Model.Tiers) { <option value="@t.Id" selected="@(t.Id == m.TierId)">@t.Name · @Fmt.Money(t.Price)/year</option> }
+            </select>
+            <button class="btn btn-gold btn-block">Continue to payment</button>
+        </form>
+    </div>
+}
+<div class="card flush">
+    <div style="padding:16px 20px"><h2 class="h3">Payment history</h2></div>
+    @if (Model.Payments.Count == 0) { <div class="empty" style="margin:0 20px 20px">No payments yet.</div> }
+    else
+    {
+        <table class="table">
+            <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Method</th><th>Status</th><th>Receipt</th></tr></thead>
+            <tbody>
+                @foreach (var p in Model.Payments)
+                {
+                    <tr><td>@Fmt.Date(p.PaidAt ?? p.CreatedAt)</td><td>@p.Description</td><td>@Fmt.Money(p.Amount)</td><td>@p.Method</td><td>@Ui.Badge(p.Status)</td><td>#@p.Id</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

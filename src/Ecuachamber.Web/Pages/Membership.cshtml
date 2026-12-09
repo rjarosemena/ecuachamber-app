@@ -1,0 +1,25 @@
+@page
+@model MembershipModel
+@{ ViewData["Title"] = "Membership"; }
+<section class="page-hero"><div class="container"><p class="eyebrow">Membresías</p><h1 class="title">Choose your membership</h1>
+    <p class="lead">All memberships are annual. Pay online by card and get immediate access to your member portal, the directory, member benefits and vendor apps.</p></div></section>
+<section class="section container">
+    <div class="grid-3">
+        @foreach (var t in Model.Tiers)
+        {
+            <div id="@t.Slug" class="card card-col @(t.Featured ? "card-featured" : "")">
+                @if (t.Featured) { <span class="badge badge-gold mb-2" style="align-self:flex-start">Most popular</span> }
+                <h2 class="h2">@t.Name</h2>
+                <p class="text-sm text-muted">@t.Tagline</p>
+                <p class="mt-2"><span class="price">@Fmt.Money(t.Price)</span><span class="text-muted"> / year</span></p>
+                <p class="text-sm">@t.Description</p>
+                <ul class="feature-list">@foreach (var f in t.Features) { <li>@f</li> }</ul>
+                <a href="/Join?tier=@t.Slug" class="btn @(t.Featured ? "btn-gold" : "btn-primary") push">Join as @t.Name</a>
+            </div>
+        }
+    </div>
+    <div class="card bg-paper mt-4">
+        <h3 class="h3">Questions about which tier fits?</h3>
+        <p class="text-sm text-muted mt-1">We're happy to help. <a href="/Contact" class="bold">Contact the chamber office</a> and we'll recommend the best option for your business.</p>
+    </div>
+</section>

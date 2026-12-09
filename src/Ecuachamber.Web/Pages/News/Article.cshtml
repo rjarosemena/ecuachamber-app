@@ -1,0 +1,22 @@
+@page "/News/{slug}"
+@inject AppDbContext Db
+@using Microsoft.EntityFrameworkCore
+@{
+    var slug = (string)RouteData.Values["slug"]!;
+    var n = await Db.News.FirstOrDefaultAsync(x => x.Slug == slug && x.Published);
+    if (n is null) { HttpContext.Response.StatusCode = 404; }
+    ViewData["Title"] = n?.Title ?? "Not found";
+}
+<article class="section container narrow">
+    <a href="/News" class="text-sm">← All news</a>
+    @if (n is null)
+    {
+        <h1 class="title mt-2">Article not found</h1>
+    }
+    else
+    {
+        <p class="text-sm text-muted mt-3">@Fmt.Date(n.PublishedAt)</p>
+        <h1 class="title">@n.Title</h1>
+        <div class="prose text-lg mt-3">@Ui.Paragraphs(n.Body)</div>
+    }
+</article>

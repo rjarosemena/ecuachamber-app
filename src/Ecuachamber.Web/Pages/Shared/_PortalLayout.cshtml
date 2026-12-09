@@ -1,0 +1,42 @@
+@inject CurrentUser Current
+@{
+    var user = await Current.GetAsync();
+    var path = Context.Request.Path.Value ?? "";
+    var nav = new[] { ("/Portal", "Dashboard"), ("/Portal/Billing", "Membership & billing"), ("/Portal/Benefits", "Exclusive benefits"), ("/Portal/Apps", "Vendor apps"), ("/Portal/Directory", "Member directory"), ("/Portal/Board", "Needs & offers board"), ("/Portal/Events", "My events"), ("/Portal/Profile", "Profile & settings") };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · Member portal</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="app-body">
+    <div class="flag-bar"></div>
+    <header class="app-header">
+        <div class="bar">
+            <partial name="_Logo" model="false" />
+            <div class="row text-sm">
+                <span class="hide-sm">@user?.FullName</span>
+                @if (user?.Member is { } m) { @Ui.Badge(m.Status) }
+                @if (Current.IsStaff) { <a href="/Admin" class="btn btn-outline btn-sm">Admin</a> }
+                <form method="post" action="/Account/Logout">@Html.AntiForgeryToken()<button class="btn btn-outline btn-sm">Log out</button></form>
+            </div>
+        </div>
+    </header>
+    <div class="app-shell">
+        <nav class="app-nav">
+            @foreach (var (href, label) in nav)
+            {
+                <a href="@href" class="@(string.Equals(path.TrimEnd('/'), href, StringComparison.OrdinalIgnoreCase) || (href != "/Portal" && path.StartsWith(href, StringComparison.OrdinalIgnoreCase)) ? "active" : "")">@label</a>
+            }
+            <a href="/" class="text-muted">← Public site</a>
+        </nav>
+        <main class="app-main">
+            <partial name="_Flash" />
+            @RenderBody()
+        </main>
+    </div>
+</body>
+</html>

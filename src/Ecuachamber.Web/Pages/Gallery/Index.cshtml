@@ -1,0 +1,18 @@
+@page
+@inject AppDbContext Db
+@using Microsoft.EntityFrameworkCore
+@{
+    ViewData["Title"] = "Gallery";
+    var albums = await Db.Albums.OrderByDescending(a => a.Date).Select(a => new { a.Id, a.Title, a.Date, a.CoverColor, Count = a.Photos.Count, Cover = a.Photos.Where(p => p.Url != "").Select(p => p.Url).FirstOrDefault() }).ToListAsync();
+}
+<section class="page-hero"><div class="container"><p class="eyebrow">Media</p><h1 class="title">Gallery</h1><p class="lead">Moments from our events, awards and trade missions.</p></div></section>
+<section class="section container grid-3">
+    @foreach (var a in albums)
+    {
+        <a href="/Gallery/@a.Id" style="color:inherit">
+            @if (a.Cover is not null) { <img src="@a.Cover" alt="@a.Title" class="tile-img" /> } else { @Ui.Tile($"{a.Count} photos", a.CoverColor, "h-56") }
+            <h2 class="h3 mt-2">@a.Title</h2>
+            <p class="text-sm text-muted">@Fmt.Date(a.Date)</p>
+        </a>
+    }
+</section>

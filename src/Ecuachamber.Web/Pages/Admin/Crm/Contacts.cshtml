@@ -1,0 +1,49 @@
+@page
+@model Ecuachamber.Web.Pages.Admin.Crm.ContactsModel
+@{ ViewData["Title"] = "Contacts"; var c = Model.Editing; }
+<div class="row-between"><h1 class="h2">Contacts <span class="text-muted text-lg">(@Model.Total)</span></h1><a href="/Admin/Export?type=contacts&tag=@Model.Tag" class="btn btn-outline btn-sm">Export CSV</a></div>
+<p class="text-sm text-muted">Contacts are added automatically from signups, event registrations, the newsletter form and the contact form. You can also add or import them here.</p>
+<form class="filters">
+    <input name="q" value="@Model.Q" placeholder="Search" class="input" />
+    <select name="tag" class="input"><option value="">All tags</option>@foreach (var t in Model.Tags) { <option selected="@(t == Model.Tag)">@t</option> }</select>
+    <select name="subscribed" class="input"><option value="">Any subscription</option><option value="true" selected="@(Model.Subscribed == true)">Subscribed</option><option value="false" selected="@(Model.Subscribed == false)">Unsubscribed</option></select>
+    <button class="btn btn-primary">Filter</button>
+</form>
+<div class="card flush">
+    <table class="table">
+        <thead><tr><th>Contact</th><th>Company</th><th>Tags</th><th>Source</th><th>Subscribed</th><th>Added</th></tr></thead>
+        <tbody>
+            @foreach (var x in Model.Contacts)
+            {
+                <tr><td><a href="?edit=@x.Id">@x.Email</a><div class="text-xs text-muted">@x.FirstName @x.LastName</div></td><td>@x.Company</td>
+                    <td>@foreach (var t in x.Tags) { <span class="tag">@t</span> }</td><td>@x.Source</td><td>@(x.Subscribed ? "Yes" : "No")</td><td>@Fmt.Date(x.CreatedAt)</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<div class="grid-2">
+    <div class="card">
+        <h2 class="h3 mb-2">@(c is null ? "Add contact" : $"Edit {c.Email}")</h2>
+        <form method="post" asp-page-handler="Save" class="form-grid">
+            <input type="hidden" name="id" value="@(c?.Id ?? 0)" />
+            <input name="email" type="email" value="@c?.Email" readonly="@(c is not null)" placeholder="Email" class="input span-all" required />
+            <input name="firstName" value="@c?.FirstName" placeholder="First name" class="input" />
+            <input name="lastName" value="@c?.LastName" placeholder="Last name" class="input" />
+            <input name="company" value="@c?.Company" placeholder="Company" class="input" />
+            <input name="phone" value="@c?.Phone" placeholder="Phone" class="input" />
+            <input name="tags" value="@string.Join(", ", c?.Tags ?? [])" placeholder="Tags, comma separated" class="input span-all" />
+            <label class="check"><input type="checkbox" name="subscribed" value="true" checked="@(c?.Subscribed ?? true)" /> Subscribed to mailings</label>
+            <div><button class="btn btn-primary">Save contact</button></div>
+        </form>
+    </div>
+    <div class="card">
+        <h2 class="h3">Import CSV</h2>
+        <p class="text-xs text-muted mb-2">Columns: email, first_name, last_name, company, phone, tags (separate tags with ;). Existing emails are updated, not duplicated.</p>
+        <form method="post" asp-page-handler="Import" enctype="multipart/form-data" class="stack-sm">
+            <input type="file" name="file" accept=".csv,text/csv" class="input" />
+            <textarea name="csv" rows="4" placeholder="…or paste rows:&#10;ana@example.com,Ana,Pérez,Andes Imports,305-555-0100,importer;miami" class="input"></textarea>
+            <input name="tags" placeholder="Add these tags to every imported contact (optional)" class="input" />
+            <div><button class="btn btn-outline">Import</button></div>
+        </form>
+    </div>
+</div>

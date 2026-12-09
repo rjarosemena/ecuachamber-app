@@ -1,0 +1,23 @@
+@page
+@model Ecuachamber.Web.Pages.Admin.TiersModel
+@{ ViewData["Title"] = "Membership tiers"; var list = Model.Tiers.Cast<Tier?>().Append(null); }
+<h1 class="h2">Membership tiers</h1>
+<p class="text-sm text-muted">Access level controls which benefits and vendor apps a tier unlocks (higher = more).</p>
+@foreach (var t in list)
+{
+    <details class="card">
+        <summary>@(t is null ? "+ New tier" : $"{t.Name} · {Fmt.Money(t.Price)}/yr · level {t.Level}{(t.Active ? "" : " (hidden)")}")</summary>
+        <form method="post" class="form-grid cols-4">
+            <input type="hidden" name="id" value="@(t?.Id ?? 0)" />
+            <label class="label">Name<input name="name" value="@t?.Name" class="input" required /></label>
+            <label class="label">Price (USD/yr)<input name="price" type="number" step="0.01" value="@t?.Price" class="input" required /></label>
+            <label class="label">Access level<input name="level" type="number" min="1" value="@(t?.Level ?? 1)" class="input" /></label>
+            <label class="label">Tagline<input name="tagline" value="@t?.Tagline" class="input" /></label>
+            <label class="label span-all">Description<textarea name="description" rows="2" class="input">@t?.Description</textarea></label>
+            <label class="label span-all">Features (one per line)<textarea name="features" rows="4" class="input">@string.Join("\n", t?.Features ?? [])</textarea></label>
+            <label class="check"><input type="checkbox" name="featured" value="true" checked="@(t?.Featured == true)" /> Highlight as most popular</label>
+            <label class="check"><input type="checkbox" name="active" value="true" checked="@(t?.Active ?? true)" /> Offered for signup</label>
+            <div><button class="btn btn-primary">Save tier</button></div>
+        </form>
+    </details>
+}

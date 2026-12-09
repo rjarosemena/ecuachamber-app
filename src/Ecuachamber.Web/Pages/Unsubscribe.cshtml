@@ -1,0 +1,12 @@
+@page "/Unsubscribe/{token}"
+@model UnsubscribeModel
+@{ ViewData["Title"] = "Email preferences"; }
+<section class="section container tiny text-center">
+    <h1 class="title mb-3">Email preferences</h1>
+    @if (Model.Contact is null) { <p>This link is not valid.</p> }
+    else if (Model.Done || !Model.Contact.Subscribed) { <p>@Model.Contact.Email has been unsubscribed from chamber mailings.</p> }
+    else
+    {
+        <form method="post" class="stack"><p>Unsubscribe <strong>@Model.Contact.Email</strong> from chamber mailings?</p><div><button class="btn btn-primary">Unsubscribe</button></div></form>
+    }
+</section>

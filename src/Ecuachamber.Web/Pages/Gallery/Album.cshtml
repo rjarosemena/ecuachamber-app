@@ -1,0 +1,27 @@
+@page "/Gallery/{id:int}"
+@inject AppDbContext Db
+@using Microsoft.EntityFrameworkCore
+@{
+    var id = int.Parse((string)RouteData.Values["id"]!);
+    var album = await Db.Albums.Include(a => a.Photos).FirstOrDefaultAsync(a => a.Id == id);
+    if (album is null) { HttpContext.Response.StatusCode = 404; }
+    ViewData["Title"] = album?.Title ?? "Album";
+}
+<section class="section container">
+    <a href="/Gallery" class="text-sm">← Gallery</a>
+    @if (album is null) { <h1 class="title mt-2">Album not found</h1> }
+    else
+    {
+        <h1 class="title mt-2">@album.Title</h1>
+        <p class="text-muted">@Fmt.Date(album.Date) · @album.Description</p>
+        <div class="grid-3 mt-3">
+            @foreach (var p in album.Photos)
+            {
+                <figure style="margin:0">
+                    @if (!string.IsNullOrEmpty(p.Url)) { <img src="@p.Url" alt="@p.Caption" class="tile-img" loading="lazy" /> } else { @Ui.Tile(color: album.CoverColor, cls: "h-56") }
+                    @if (!string.IsNullOrEmpty(p.Caption)) { <figcaption class="text-sm text-muted mt-1">@p.Caption</figcaption> }
+                </figure>
+            }
+        </div>
+    }
+</section>

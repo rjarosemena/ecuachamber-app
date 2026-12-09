@@ -1,0 +1,85 @@
+@inject CurrentUser Current
+@{
+    var user = await Current.GetAsync();
+    var site = SiteOpts.Value;
+    var nav = new[] { ("/About", "About"), ("/Membership", "Membership"), ("/Events", "Events"), ("/Benefits", "Benefits"), ("/Directory", "Directory"), ("/News", "News"), ("/Gallery", "Gallery"), ("/Contact", "Contact") };
+    var path = Context.Request.Path.Value ?? "/";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] is string t ? $"{t} · {site.ShortName}" : site.Name)</title>
+    <meta name="description" content="Connecting Ecuadorian and American businesses since @site.Founded: networking, events, member benefits and a business directory." />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="site-header">
+        <div class="flag-bar"></div>
+        <div class="container bar">
+            <partial name="_Logo" model="false" />
+            <nav class="main-nav">
+                @foreach (var (href, label) in nav)
+                {
+                    <a href="@href" class="@(path.StartsWith(href, StringComparison.OrdinalIgnoreCase) ? "active" : "")">@label</a>
+                }
+            </nav>
+            <div class="header-actions">
+                @if (user is not null)
+                {
+                    if (Current.IsStaff) { <a href="/Admin" class="btn btn-outline btn-sm">Admin</a> }
+                    <a href="/Portal" class="btn btn-primary btn-sm">My portal</a>
+                }
+                else
+                {
+                    <a href="/Account/Login" class="btn btn-outline btn-sm">Log in</a>
+                    <a href="/Membership" class="btn btn-gold btn-sm">Join the chamber</a>
+                }
+            </div>
+            <details class="menu-toggle">
+                <summary class="btn btn-outline btn-sm">Menu</summary>
+                <nav class="mobile-menu">
+                    @foreach (var (href, label) in nav) { <a href="@href">@label</a> }
+                    <div class="row mt-2">
+                        @if (user is not null) { <a href="/Portal" class="btn btn-primary btn-sm">My portal</a> }
+                        else { <a href="/Account/Login" class="btn btn-outline btn-sm">Log in</a> <a href="/Membership" class="btn btn-gold btn-sm">Join</a> }
+                    </div>
+                </nav>
+            </details>
+        </div>
+    </header>
+    <main>@RenderBody()</main>
+    <footer class="site-footer">
+        <div class="container cols">
+            <div>
+                <partial name="_Logo" model="true" />
+                <p class="mt-2" style="max-width:440px">A nonprofit founded in @site.Founded by Ecuadorian-American businesses to strengthen commercial ties between Ecuador and the United States.</p>
+                <form method="post" action="/Newsletter" class="newsletter">
+                    @Html.AntiForgeryToken()
+                    <input name="email" type="email" required placeholder="Your email for our newsletter" class="input" aria-label="Email" />
+                    <button class="btn btn-gold">Subscribe</button>
+                </form>
+            </div>
+            <div>
+                <h4>Chamber</h4>
+                <ul>
+                    <li><a href="/About">About us</a></li>
+                    <li><a href="/Membership">Membership tiers</a></li>
+                    <li><a href="/Events">Events</a></li>
+                    <li><a href="/News">News</a></li>
+                    <li><a href="/Gallery">Gallery</a></li>
+                    <li><a href="/Portal">Member portal</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Contact</h4>
+                <p>@site.Address</p>
+                <p>@site.Phone</p>
+                <p>@site.Hours</p>
+            </div>
+        </div>
+        <div class="copy">© @DateTime.UtcNow.Year @site.Name. All rights reserved.</div>
+    </footer>
+</body>
+</html>

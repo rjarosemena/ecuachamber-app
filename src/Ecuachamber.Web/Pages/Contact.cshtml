@@ -1,0 +1,23 @@
+@page
+@model ContactModel
+@{ ViewData["Title"] = "Contact"; var site = SiteOpts.Value; }
+<section class="page-hero"><div class="container"><p class="eyebrow">Contacto</p><h1 class="title">Contact us</h1><p class="lead">We'd love to hear from you.</p></div></section>
+<section class="section container split">
+    <div class="card">
+        <form method="post" class="stack">
+            <partial name="_Flash" />
+            <div asp-validation-summary="All" class="validation-summary-errors"></div>
+            <div class="form-grid">
+                <label class="label">Name<input asp-for="Name" class="input" required /></label>
+                <label class="label">Email<input asp-for="Email" type="email" class="input" required /></label>
+            </div>
+            <label class="label">Subject<input asp-for="Subject" class="input" /></label>
+            <label class="label">Message<textarea asp-for="Message" rows="6" class="input" required></textarea></label>
+            <div><button class="btn btn-primary">Send message</button></div>
+        </form>
+    </div>
+    <aside class="stack">
+        <div class="card"><h3 class="h3">Office</h3><p class="text-sm mt-1">@site.Address</p><p class="text-sm">@site.Phone</p><p class="text-sm text-muted">@site.Hours</p></div>
+        <div class="card" style="background:var(--navy);color:#fff"><h3 class="bold" style="color:var(--gold)">Interested in membership?</h3><p class="text-sm mt-1">Tell us about your business and we'll recommend the right tier.</p></div>
+    </aside>
+</section>

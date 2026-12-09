@@ -1,0 +1,10 @@
+@page
+@model Ecuachamber.Web.Pages.Admin.RenewalsModel
+@{ ViewData["Title"] = "Renewals"; }
+<h1 class="h2">Renewals</h1>
+<div class="card">
+    <p class="text-sm">The renewal job emails reminders 30 and 7 days before expiry and marks lapsed memberships as expired. It runs automatically once a day; an external scheduler can also call <code>/api/cron/renewals</code>. You can run it now:</p>
+    <form method="post" asp-page-handler="Run"><button class="btn btn-primary">Run renewal job now</button></form>
+</div>
+<div class="card flush"><div style="padding:16px 20px"><h2 class="h3">Expiring in the next 60 days (@Model.Upcoming.Count)</h2></div><partial name="_MemberTable" model="Model.Upcoming" /></div>
+<div class="card flush"><div style="padding:16px 20px"><h2 class="h3">Expired or unpaid (@Model.Lapsed.Count)</h2></div><partial name="_MemberTable" model="Model.Lapsed" /></div>

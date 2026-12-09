@@ -1,0 +1,25 @@
+@page
+@inject AppDbContext Db
+@using Microsoft.EntityFrameworkCore
+@{
+    ViewData["Title"] = "Email log";
+    var list = await Db.EmailLog.OrderByDescending(e => e.Id).Take(200).ToListAsync();
+    int.TryParse(Request.Query["id"], out var openId);
+    var open = list.FirstOrDefault(e => e.Id == openId);
+}
+<h1 class="h2">Email log</h1>
+<p class="text-sm text-muted">Every email the app sends. While no email service is connected (Email:Provider = Mock), messages are recorded here instead of being delivered.</p>
+<div class="grid-2">
+    <div class="card flush">
+        <table class="table">
+            <thead><tr><th>When</th><th>To</th><th>Subject</th><th>Via</th></tr></thead>
+            <tbody>
+                @foreach (var e in list)
+                {
+                    <tr class="@(e.Id == openId ? "highlight" : "")"><td style="white-space:nowrap">@Fmt.When(e.CreatedAt)</td><td>@e.To</td><td><a href="?id=@e.Id">@e.Subject</a></td><td>@e.Provider@(e.Status != "sent" ? $" · {e.Status}" : "")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (open is not null) { <iframe title="Email preview" srcdoc="@open.Html" sandbox="" class="preview-frame"></iframe> }
+</div>

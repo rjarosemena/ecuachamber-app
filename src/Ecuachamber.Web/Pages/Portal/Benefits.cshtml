@@ -1,0 +1,25 @@
+@page
+@model Ecuachamber.Web.Pages.Portal.BenefitsModel
+@{ ViewData["Title"] = "Exclusive benefits"; }
+<h1 class="h2">Exclusive benefits</h1>
+<p class="text-sm text-muted">Show your member code or mention the chamber when redeeming.</p>
+<div class="grid-2">
+    @foreach (var b in Model.Benefits)
+    {
+        var unlocked = b.MinLevel <= Model.Level;
+        <div class="card @(unlocked ? "" : "dim")">
+            <p class="eyebrow">@b.Category</p>
+            <h2 class="h3">@b.Title</h2>
+            <p class="text-sm text-blue">@b.Partner</p>
+            <p class="text-sm mt-1">@b.Description</p>
+            @if (unlocked)
+            {
+                <div class="row mt-2">
+                    @if (b.Code != "") { <span class="code-chip">@b.Code</span> }
+                    @if (b.Url != "") { <a href="@b.Url" target="_blank" rel="noreferrer" class="btn btn-outline btn-sm">Redeem ↗</a> }
+                </div>
+            }
+            else { <p class="text-xs bold text-muted mt-2">🔒 Available on higher tiers. Upgrade from Billing.</p> }
+        </div>
+    }
+</div>

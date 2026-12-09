@@ -1,0 +1,36 @@
+@page
+@model Ecuachamber.Web.Pages.Admin.Members.IndexModel
+@{ ViewData["Title"] = "Members"; }
+<div class="row-between"><h1 class="h2">Members</h1><a href="/Admin/Export?type=members" class="btn btn-outline btn-sm">Export CSV</a></div>
+<form class="filters">
+    <input name="q" value="@Model.Q" placeholder="Search name, company, email" class="input" />
+    <select name="status" class="input"><option value="">All statuses</option>@foreach (var s in Enum.GetValues<MemberStatus>()) { <option selected="@(s == Model.Status)">@s</option> }</select>
+    <select name="tierId" class="input"><option value="">All tiers</option>@foreach (var t in Model.Tiers) { <option value="@t.Id" selected="@(t.Id == Model.TierId)">@t.Name</option> }</select>
+    <button class="btn btn-primary">Filter</button>
+</form>
+<div class="card flush">
+    <table class="table">
+        <thead><tr><th>Member</th><th>Email</th><th>Tier</th><th>Status</th><th>Expires</th></tr></thead>
+        <tbody>
+            @foreach (var m in Model.Members)
+            {
+                <tr><td><a href="/Admin/Members/Detail/@m.Id" class="bold">@m.DisplayName</a><div class="text-xs text-muted">@m.ContactName</div></td><td>@m.User.Email</td><td>@m.Tier.Name</td><td>@Ui.Badge(m.Status)</td><td>@Fmt.Date(m.ExpiresAt)</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<details class="card">
+    <summary>+ Add a member manually (paid by check, or migrating from another system)</summary>
+    <form method="post" asp-page-handler="Create" class="form-grid cols-3">
+        <input asp-for="New.Name" placeholder="Contact name" class="input" required />
+        <input asp-for="New.Email" type="email" placeholder="Email" class="input" required />
+        <input asp-for="New.CompanyName" placeholder="Company" class="input" />
+        <input asp-for="New.Phone" placeholder="Phone" class="input" />
+        <input asp-for="New.Industry" placeholder="Industry" class="input" />
+        <input asp-for="New.City" placeholder="City" class="input" />
+        <select asp-for="New.TierId" class="input">@foreach (var t in Model.Tiers) { <option value="@t.Id">@t.Name</option> }</select>
+        <input asp-for="New.Password" placeholder="Temporary password (optional)" class="input" />
+        <label class="check"><input asp-for="New.Activate" /> Activate for 1 year now</label>
+        <div><button class="btn btn-primary">Create member</button></div>
+    </form>
+</details>

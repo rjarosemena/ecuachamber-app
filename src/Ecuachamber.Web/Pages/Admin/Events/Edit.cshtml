@@ -1,0 +1,55 @@
+@page "{id:int?}"
+@model Ecuachamber.Web.Pages.Admin.Events.EditModel
+@{
+    var e = Model.Event;
+    ViewData["Title"] = e?.Title ?? "New event";
+    var active = Model.Registrations.Where(r => r.Status != RegistrationStatus.Cancelled).ToList();
+}
+<a href="/Admin/Events" class="text-sm">← Events</a>
+<div class="row-between">
+    <h1 class="h2">@(e?.Title ?? "New event")</h1>
+    @if (e is not null)
+    {
+        <div class="row"><a href="/Events/@e.Slug" target="_blank" class="btn btn-outline btn-sm">View public page ↗</a><a href="/Admin/Export?type=attendees&eventId=@e.Id" class="btn btn-outline btn-sm">Export attendees CSV</a></div>
+    }
+</div>
+<div class="card">
+    <form method="post" action="/Admin/Events/Edit/@(e?.Id)?handler=Save" asp-antiforgery="true" class="form-grid cols-4">
+        <label class="label" style="grid-column:span 3">Title<input name="Input.Title" value="@e?.Title" class="input" required /></label>
+        <label class="label">URL slug<input name="Input.Slug" value="@e?.Slug" placeholder="auto" class="input" /></label>
+        <label class="label">Starts<input type="datetime-local" name="StartsLocal" value="@Fmt.InputDateTime(e?.StartsAt)" class="input" required /></label>
+        <label class="label">Ends<input type="datetime-local" name="EndsLocal" value="@Fmt.InputDateTime(e?.EndsAt)" class="input" /></label>
+        <label class="label" style="grid-column:span 2">Location<input name="Input.Location" value="@e?.Location" class="input" /></label>
+        <label class="label">Member price (USD)<input name="Input.MemberPrice" type="number" step="0.01" min="0" value="@(e?.MemberPrice ?? 0)" class="input" /></label>
+        <label class="label">Public price (USD)<input name="Input.PublicPrice" type="number" step="0.01" min="0" value="@(e?.PublicPrice ?? 0)" class="input" /></label>
+        <label class="label">Capacity<input name="Input.Capacity" type="number" min="0" value="@e?.Capacity" placeholder="unlimited" class="input" /></label>
+        <div class="stack-sm" style="align-self:end">
+            <label class="check"><input type="checkbox" name="Input.MembersOnly" value="true" checked="@(e?.MembersOnly == true)" /> Members only</label>
+            <label class="check"><input type="checkbox" name="Input.Published" value="true" checked="@(e?.Published ?? true)" /> Published</label>
+        </div>
+        <label class="label span-all">Summary<input name="Input.Summary" value="@e?.Summary" class="input" /></label>
+        <label class="label span-all">Description<textarea name="Input.Description" rows="6" class="input">@e?.Description</textarea></label>
+        <div><button class="btn btn-primary">@(e is null ? "Create event" : "Save event")</button></div>
+    </form>
+</div>
+@if (e is not null)
+{
+    <div class="card flush">
+        <div style="padding:16px 20px"><h2 class="h3">Registrations</h2>
+            <p class="text-sm text-muted">@active.Sum(r => r.Tickets) tickets@(e.Capacity is int c ? $" of {c}" : "") · @active.Count(r => r.CheckedIn)/@active.Count parties checked in</p></div>
+        <table class="table">
+            <thead><tr><th>Name</th><th>Company</th><th>Email</th><th>Tickets</th><th>Paid</th><th>Status</th><th>Check-in</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.Registrations)
+                {
+                    <tr>
+                        <td>@r.Name</td><td>@r.Company</td><td>@r.Email</td><td>@r.Tickets</td><td>@Fmt.Money(r.Amount)</td>
+                        <td><form method="post" asp-page-handler="Status" asp-route-id="@e.Id" asp-route-regId="@r.Id" class="row">@Ui.Badge(r.Status)
+                            @if (r.Status != RegistrationStatus.Cancelled) { <button name="status" value="Cancelled" class="link-btn danger">cancel</button> } else { <button name="status" value="Confirmed" class="link-btn">restore</button> }</form></td>
+                        <td><form method="post" asp-page-handler="CheckIn" asp-route-id="@e.Id" asp-route-regId="@r.Id"><button class="btn btn-sm @(r.CheckedIn ? "check-in" : "btn-outline")">@(r.CheckedIn ? "✔ In" : "Check in")</button></form></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

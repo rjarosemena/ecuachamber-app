@@ -1,0 +1,37 @@
+@page
+@{ ViewData["Title"] = "About the chamber"; var site = SiteOpts.Value; }
+<section class="page-hero"><div class="container"><p class="eyebrow">La Cámara</p><h1 class="title">About the chamber</h1><p class="lead">A nonprofit organization founded in @site.Founded by Ecuadorian-American businesses in South Florida.</p></div></section>
+<section class="section container split">
+    <div class="prose">
+        <h2 class="h2 mb-2">Our mission</h2>
+        <p>We strengthen commercial, cultural and professional ties between Ecuador and the United States. We create opportunities for our members, share information that helps them grow, and build networks that open doors in both countries.</p>
+        <p>Through our affiliation with binational chambers across Latin America (FEBICHAM), our members reach a wider network of companies, trade missions and partners.</p>
+        <h2 class="h2 mb-2 mt-4">What we do</h2>
+        <ul>
+            <li>Monthly networking events and business roundtables</li>
+            <li>The annual Ecuachamber Business Awards</li>
+            <li>Trade missions, seminars and workshops</li>
+            <li>A member business directory and promotion channels</li>
+            <li>Partnerships with organizations that share our goals</li>
+        </ul>
+    </div>
+    <aside class="stack">
+        @Ui.Tile("Board of directors", cls: "h-56")
+        <div class="card">
+            <h3 class="h3">Visit us</h3>
+            <p class="text-sm text-muted mt-1">@site.Address<br />@site.Phone · @site.Hours</p>
+            <a href="/Contact" class="btn btn-primary">Contact us</a>
+        </div>
+    </aside>
+</section>
+<section class="section bg-paper">
+    <div class="container">
+        <h2 class="h2 mb-3">Board of directors</h2>
+        <div class="grid-4">
+            @foreach (var role in new[] { "President", "Vice President", "Treasurer", "Secretary" })
+            {
+                <div class="card text-center"><div class="avatar"></div><p class="bold">Name to be added</p><p class="text-sm text-muted">@role</p></div>
+            }
+        </div>
+    </div>
+</section>

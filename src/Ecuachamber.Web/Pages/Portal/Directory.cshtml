@@ -1,0 +1,28 @@
+@page
+@model Ecuachamber.Web.Pages.Portal.DirectoryModel
+@{ ViewData["Title"] = "Member directory"; }
+<h1 class="h2">Member directory</h1>
+<form class="filters">
+    <input name="q" value="@Model.Q" placeholder="Search members" class="input" />
+    <select name="industry" class="input">
+        <option value="">All industries</option>
+        @foreach (var i in Model.Industries) { <option selected="@(i == Model.Industry)">@i</option> }
+    </select>
+    <button class="btn btn-primary">Filter</button>
+</form>
+<p class="text-sm text-muted">@Model.Members.Count members</p>
+<div class="grid-2">
+    @foreach (var m in Model.Members)
+    {
+        <div class="card">
+            <div class="row-between"><div><p class="bold text-navy">@m.DisplayName</p><p class="text-sm">@m.ContactName</p></div><span class="tag">@m.Tier.Name</span></div>
+            <p class="text-xs text-muted">@string.Join(" · ", new[] { m.Industry, m.City }.Where(s => s != ""))</p>
+            @if (m.Bio != "") { <p class="text-sm mt-1">@m.Bio</p> }
+            <div class="row text-sm mt-1">
+                <a href="mailto:@m.User.Email">@m.User.Email</a>
+                @if (m.Phone != "") { <a href="tel:@m.Phone">@m.Phone</a> }
+                @if (m.Website != "") { <a href="@m.Website" target="_blank" rel="noreferrer">Website ↗</a> }
+            </div>
+        </div>
+    }
+</div>

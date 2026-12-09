@@ -1,0 +1,40 @@
+@page "{id:int}"
+@model Ecuachamber.Web.Pages.Admin.Crm.CampaignModel
+@{ var c = Model.Campaign; ViewData["Title"] = c.Name; }
+<a href="/Admin/Crm/Campaigns" class="text-sm">← Campaigns</a>
+<div class="row"><h1 class="h2">@c.Name</h1>@Ui.Badge(c.Status)</div>
+<div class="grid-2">
+    <div class="stack">
+        @if (c.Status == CampaignStatus.Draft)
+        {
+            <div class="card">
+                <form method="post" asp-page-handler="Save" asp-route-id="@c.Id" class="stack-sm">
+                    <input name="name" value="@c.Name" class="input" />
+                    <select name="segmentId" class="input"><option value="">All subscribed contacts</option>@foreach (var s in Model.Segments) { <option value="@s.Id" selected="@(s.Id == c.SegmentId)">@s.Name</option> }</select>
+                    <input name="subject" value="@c.Subject" class="input" />
+                    <textarea name="body" rows="10" class="input">@c.Body</textarea>
+                    <p class="text-xs text-muted">Merge fields: {{firstName}}, {{company}}</p>
+                    <div><button class="btn btn-outline">Save draft</button></div>
+                </form>
+            </div>
+            <div class="card stack-sm">
+                <h2 class="h3">Send</h2>
+                <p class="text-sm">Audience: <strong>@(c.Segment?.Name ?? "All subscribed contacts")</strong> · <strong>@Model.Recipients.Count</strong> recipients</p>
+                <p class="text-xs text-muted">@string.Join(", ", Model.Recipients.Take(8).Select(r => r.Email))@(Model.Recipients.Count > 8 ? "…" : "")</p>
+                <form method="post" asp-page-handler="Send" asp-route-id="@c.Id" onsubmit="return confirm('Send this campaign to @Model.Recipients.Count recipients now?')">
+                    <button class="btn btn-gold" disabled="@(Model.Recipients.Count == 0)">Send to @Model.Recipients.Count recipients now</button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <div class="card stack-sm">
+                <div class="notice notice-success">Sent @Fmt.When(c.SentAt) to @c.RecipientCount recipients.</div>
+                <p class="text-sm">Subject: <strong>@c.Subject</strong></p>
+                <p class="text-sm">@Model.Failed failed deliveries.</p>
+                <p class="text-xs text-muted">Open and click tracking arrives with the real email provider (through its webhooks).</p>
+            </div>
+        }
+    </div>
+    <div><div class="label">Preview</div><iframe title="Preview" srcdoc="@Model.PreviewHtml" sandbox="" class="preview-frame"></iframe></div>
+</div>

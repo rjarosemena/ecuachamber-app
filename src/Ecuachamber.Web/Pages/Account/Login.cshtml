@@ -1,0 +1,16 @@
+@page
+@model Ecuachamber.Web.Pages.Account.LoginModel
+@{ ViewData["Title"] = "Log in"; }
+<section class="section container tiny">
+    <h1 class="title text-center mb-3">Member log in</h1>
+    <div class="card">
+        <form method="post" class="stack">
+            <partial name="_Flash" />
+            <input type="hidden" asp-for="ReturnUrl" />
+            <label class="label">Email<input asp-for="Email" type="email" class="input" autocomplete="email" required /></label>
+            <label class="label">Password<input asp-for="Password" type="password" class="input" autocomplete="current-password" required /></label>
+            <button class="btn btn-primary btn-block">Log in</button>
+        </form>
+        <div class="row-between text-sm mt-2"><a href="/Account/Forgot">Forgot password?</a><a href="/Membership">Become a member</a></div>
+    </div>
+</section>

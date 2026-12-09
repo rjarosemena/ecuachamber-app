@@ -1,0 +1,13 @@
+@page
+@model Ecuachamber.Web.Pages.Account.ForgotModel
+@{ ViewData["Title"] = "Password help"; }
+<section class="section container tiny">
+    <h1 class="title text-center mb-3">Password help</h1>
+    <div class="card">
+        <form method="post" class="stack">
+            <partial name="_Flash" />
+            <label class="label">Email<input asp-for="Email" type="email" class="input" required /></label>
+            <button class="btn btn-primary btn-block">Send reset link</button>
+        </form>
+    </div>
+</section>
