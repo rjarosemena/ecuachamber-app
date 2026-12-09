@@ -1,0 +1,19 @@
+@page "/Pay/{id:int}"
+@model Ecuachamber.Web.Pages.Pay.MockModel
+@{ ViewData["Title"] = "Checkout"; var p = Model.Payment; }
+<section class="section container tiny">
+    <div class="card stack">
+        <div class="notice notice-warn">Test checkout. No card is charged. Connect Stripe to take real payments.</div>
+        <div><p class="text-sm text-muted">Paying for</p><p class="bold">@p.Description</p><p class="price">@Fmt.Money(p.Amount)</p></div>
+        @if (p.Status == PaymentStatus.Pending)
+        {
+            <form method="post" class="stack-sm">
+                <input class="input" value="4242 4242 4242 4242" aria-label="Card number" readonly />
+                <div class="grid-2"><input class="input" value="12/30" aria-label="Expiry" readonly /><input class="input" value="123" aria-label="CVC" readonly /></div>
+                <button name="outcome" value="pay" class="btn btn-gold btn-lg btn-block">Pay @Fmt.Money(p.Amount)</button>
+                <button name="outcome" value="fail" class="btn btn-outline btn-block">Simulate a declined card</button>
+            </form>
+        }
+        else { <div class="notice">This payment is already @p.Status.ToString().ToLowerInvariant().</div> }
+    </div>
+</section>

@@ -1,0 +1,16 @@
+@page
+@model Ecuachamber.Web.Pages.Admin.BoardModel
+@{ ViewData["Title"] = "Needs & offers moderation"; }
+<h1 class="h2">Needs & offers moderation</h1>
+<div class="card flush">
+    <table class="table">
+        <thead><tr><th>Post</th><th>Member</th><th>Date</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var p in Model.Posts)
+            {
+                <tr><td>@Ui.Badge(p.Type) <strong>@p.Title</strong><div class="text-xs text-muted clamp-3">@p.Body</div></td><td>@p.Member.DisplayName</td><td>@Fmt.Date(p.CreatedAt)</td><td>@Ui.Badge(p.Status)</td>
+                    <td><form method="post" asp-route-id="@p.Id">@if (p.Status != PostStatus.Hidden) { <button name="status" value="Hidden" class="btn btn-outline btn-sm">Hide</button> } else { <button name="status" value="Open" class="btn btn-outline btn-sm">Restore</button> }</form></td></tr>
+            }
+        </tbody>
+    </table>
+</div>

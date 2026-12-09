@@ -1,0 +1,52 @@
+@inject CurrentUser Current
+@{
+    var user = await Current.GetAsync();
+    var path = Context.Request.Path.Value ?? "";
+    var groups = new (string, (string, string)[])[]
+    {
+        ("Overview", [("/Admin", "Dashboard")]),
+        ("Membership", [("/Admin/Members", "Members"), ("/Admin/Renewals", "Renewals"), ("/Admin/Payments", "Payments"), ("/Admin/Tiers", "Tiers")]),
+        ("Engagement", [("/Admin/Events", "Events"), ("/Admin/Board", "Needs & offers"), ("/Admin/Benefits", "Benefits"), ("/Admin/Apps", "Vendor apps")]),
+        ("Mailing CRM", [("/Admin/Crm/Contacts", "Contacts"), ("/Admin/Crm/Segments", "Segments"), ("/Admin/Crm/Campaigns", "Campaigns"), ("/Admin/Emails", "Email log")]),
+        ("Website", [("/Admin/News", "News"), ("/Admin/Gallery", "Gallery"), ("/Admin/Messages", "Contact inbox")]),
+        ("Settings", [("/Admin/Staff", "Staff & roles")]),
+    };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · Admin</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="app-body">
+    <div class="flag-bar"></div>
+    <header class="app-header">
+        <div class="bar">
+            <div class="row"><partial name="_Logo" model="false" /><span class="badge badge-navy">Admin</span></div>
+            <div class="row text-sm">
+                <span class="hide-sm text-muted">@user?.FullName · @(Current.IsAdmin ? "admin" : "staff")</span>
+                <a href="/Portal" class="btn btn-outline btn-sm">Portal</a>
+                <form method="post" action="/Account/Logout">@Html.AntiForgeryToken()<button class="btn btn-outline btn-sm">Log out</button></form>
+            </div>
+        </div>
+    </header>
+    <div class="app-shell">
+        <nav class="app-nav">
+            @foreach (var (group, items) in groups)
+            {
+                <div class="group">@group</div>
+                foreach (var (href, label) in items)
+                {
+                    <a href="@href" class="@(string.Equals(path.TrimEnd('/'), href, StringComparison.OrdinalIgnoreCase) || (href != "/Admin" && path.StartsWith(href, StringComparison.OrdinalIgnoreCase)) ? "active" : "")">@label</a>
+                }
+            }
+        </nav>
+        <main class="app-main">
+            <partial name="_Flash" />
+            @RenderBody()
+        </main>
+    </div>
+</body>
+</html>

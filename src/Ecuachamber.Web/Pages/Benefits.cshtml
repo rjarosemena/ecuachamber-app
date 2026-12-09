@@ -1,0 +1,25 @@
+@page
+@inject AppDbContext Db
+@using Microsoft.EntityFrameworkCore
+@{
+    ViewData["Title"] = "Member benefits";
+    var benefits = await Db.Benefits.Where(b => b.Active).OrderBy(b => b.Category).ToListAsync();
+    var apps = await Db.VendorApps.Where(a => a.Active).ToListAsync();
+}
+<section class="page-hero"><div class="container"><p class="eyebrow">Beneficios</p><h1 class="title">Member benefits</h1>
+    <p class="lead">Discounts, partner offers and business tools reserved for chamber members. Codes and app access are unlocked in the member portal.</p></div></section>
+<section class="section container">
+    <div class="grid-3">
+        @foreach (var b in benefits)
+        {
+            <div class="card"><p class="eyebrow">@b.Category</p><h3 class="h3">@b.Title</h3><p class="text-sm text-blue">@b.Partner</p>
+                <p class="text-sm text-muted mt-1">@b.Description</p><p class="text-xs bold text-muted">🔒 Code available to members</p></div>
+        }
+    </div>
+    <h2 class="h2 mt-4">Member-only business apps</h2>
+    <p class="text-muted">Tools from vendor partners, accessible with your chamber login.</p>
+    <div class="grid-3 mt-2">
+        @foreach (var a in apps) { <div class="card"><h3 class="h3">@a.Name</h3><p class="text-sm text-blue">by @a.Vendor</p><p class="text-sm text-muted mt-1">@a.Description</p></div> }
+    </div>
+    <div class="text-center mt-4"><a href="/Membership" class="btn btn-gold btn-lg">Become a member to unlock</a></div>
+</section>

@@ -1,0 +1,36 @@
+@page
+@model Ecuachamber.Web.Pages.Admin.GalleryModel
+@{ ViewData["Title"] = "Gallery"; }
+<h1 class="h2">Gallery</h1>
+<div class="card">
+    <h2 class="h3 mb-2">New album</h2>
+    <form method="post" asp-page-handler="Album" class="form-grid cols-4">
+        <input name="title" placeholder="Album title" class="input" style="grid-column:span 2" required />
+        <input type="date" name="date" class="input" />
+        <input type="color" name="coverColor" value="#0b2a5b" class="input" style="height:40px" aria-label="Cover color" />
+        <input name="description" placeholder="Description" class="input span-all" />
+        <div><button class="btn btn-primary">Create album</button></div>
+    </form>
+</div>
+@foreach (var a in Model.Albums)
+{
+    <details class="card">
+        <summary>@a.Title · @Fmt.Date(a.Date) · @a.Photos.Count photos</summary>
+        <div class="grid-6">
+            @foreach (var p in a.Photos)
+            {
+                <div>
+                    @if (p.Url != "") { <img src="@p.Url" alt="@p.Caption" class="tile-img" style="height:90px" /> } else { @Ui.Tile(color: a.CoverColor, cls: "") }
+                    <form method="post" asp-page-handler="DeletePhoto" asp-route-id="@p.Id"><button class="link-btn danger">remove</button></form>
+                </div>
+            }
+        </div>
+        <form method="post" asp-page-handler="Photos" enctype="multipart/form-data" class="stack-sm mt-2">
+            <input type="hidden" name="albumId" value="@a.Id" />
+            <label class="label">Upload photos<input type="file" name="files" multiple accept="image/*" class="input" /></label>
+            <textarea name="urls" rows="2" placeholder="…or paste image links, one per line: https://…/photo.jpg | Caption" class="input"></textarea>
+            <div><button class="btn btn-outline btn-sm">Add photos</button></div>
+        </form>
+        <form method="post" asp-page-handler="DeleteAlbum" asp-route-id="@a.Id" class="mt-2" onsubmit="return confirm('Delete this album and its photos?')"><button class="link-btn danger">Delete album</button></form>
+    </details>
+}

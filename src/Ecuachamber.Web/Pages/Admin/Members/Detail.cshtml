@@ -1,0 +1,45 @@
+@page "{id:int}"
+@model Ecuachamber.Web.Pages.Admin.Members.DetailModel
+@{ var m = Model.Member; ViewData["Title"] = m.DisplayName; }
+<a href="/Admin/Members" class="text-sm">← Members</a>
+<div class="row"><h1 class="h2">@m.DisplayName</h1>@Ui.Badge(m.Status)</div>
+<p class="text-sm text-muted">@m.User.Email · account since @Fmt.Date(m.User.CreatedAt) · @Model.PostCount board posts</p>
+<div class="split">
+    <div class="card">
+        <form method="post" asp-page-handler="Save" asp-route-id="@m.Id" class="form-grid">
+            <label class="label">Tier<select name="Edit.TierId" class="input">@foreach (var t in Model.Tiers) { <option value="@t.Id" selected="@(t.Id == m.TierId)">@t.Name</option> }</select></label>
+            <label class="label">Status<select name="Edit.Status" class="input">@foreach (var s in Enum.GetValues<MemberStatus>()) { <option selected="@(s == m.Status)">@s</option> }</select></label>
+            <label class="label">Joined<input type="date" name="JoinedLocal" value="@Fmt.InputDate(m.JoinedAt)" class="input" /></label>
+            <label class="label">Expires<input type="date" name="ExpiresLocal" value="@Fmt.InputDate(m.ExpiresAt)" class="input" /></label>
+            <label class="label">Company<input name="Edit.CompanyName" value="@m.CompanyName" class="input" /></label>
+            <label class="label">Contact name<input name="Edit.ContactName" value="@m.ContactName" class="input" /></label>
+            <label class="label">Phone<input name="Edit.Phone" value="@m.Phone" class="input" /></label>
+            <label class="label">Website<input name="Edit.Website" value="@m.Website" class="input" /></label>
+            <label class="label">Industry<input name="Edit.Industry" value="@m.Industry" class="input" /></label>
+            <label class="label">City<input name="Edit.City" value="@m.City" class="input" /></label>
+            <label class="label span-all">Directory bio<textarea name="Edit.Bio" rows="3" class="input">@m.Bio</textarea></label>
+            <label class="label span-all">Staff notes (private)<textarea name="Edit.Notes" rows="3" class="input">@m.Notes</textarea></label>
+            <label class="check"><input type="checkbox" name="Edit.ShowInDirectory" value="true" checked="@m.ShowInDirectory" /> Listed in directory</label>
+            <label class="check"><input type="checkbox" name="Edit.AutoRenew" value="true" checked="@m.AutoRenew" /> Auto-renew</label>
+            <div><button class="btn btn-primary">Save member</button></div>
+        </form>
+    </div>
+    <div class="card">
+        <h2 class="h3 mb-2">Record offline payment</h2>
+        <form method="post" asp-page-handler="Payment" asp-route-id="@m.Id" class="stack-sm">
+            <select name="kind" class="input"><option value="membership">Membership / renewal (extends 1 year)</option><option value="other">Other (no extension)</option></select>
+            <select name="tierId" class="input">@foreach (var t in Model.Tiers) { <option value="@t.Id" selected="@(t.Id == m.TierId)">@t.Name · @Fmt.Money(t.Price)</option> }</select>
+            <input name="amount" type="number" step="0.01" min="0" placeholder="Amount in USD (blank = tier price)" class="input" />
+            <select name="method" class="input">@foreach (var x in new[] { "check", "cash", "zelle", "wire", "card (terminal)" }) { <option>@x</option> }</select>
+            <input name="description" placeholder="Description (optional)" class="input" />
+            <button class="btn btn-gold btn-block">Record payment</button>
+        </form>
+    </div>
+</div>
+<div class="card flush">
+    <div style="padding:16px 20px"><h2 class="h3">Payments</h2></div>
+    <table class="table">
+        <thead><tr><th>#</th><th>Date</th><th>Description</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead>
+        <tbody>@foreach (var p in Model.Payments) { <tr><td>@p.Id</td><td>@Fmt.Date(p.PaidAt ?? p.CreatedAt)</td><td>@p.Description</td><td>@Fmt.Money(p.Amount)</td><td>@p.Method (@p.Provider)</td><td>@Ui.Badge(p.Status)</td></tr> }</tbody>
+    </table>
+</div>

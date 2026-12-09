@@ -1,0 +1,14 @@
+@page
+@model Ecuachamber.Web.Pages.Account.ResetModel
+@{ ViewData["Title"] = "Choose a new password"; }
+<section class="section container tiny">
+    <h1 class="title text-center mb-3">Choose a new password</h1>
+    <div class="card">
+        <form method="post" class="stack">
+            <partial name="_Flash" />
+            <input type="hidden" asp-for="Email" /><input type="hidden" asp-for="Token" />
+            <label class="label">New password (8+ characters)<input asp-for="Password" type="password" class="input" minlength="8" required /></label>
+            <button class="btn btn-primary btn-block">Save password</button>
+        </form>
+    </div>
+</section>

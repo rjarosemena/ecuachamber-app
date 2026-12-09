@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ecuachamber.Web/Ecuachamber.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ecuachamber.Tests/Ecuachamber.Tests.csproj" />
+  </Folder>
+</Solution>

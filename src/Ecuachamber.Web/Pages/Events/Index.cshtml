@@ -1,0 +1,30 @@
+@page
+@model Ecuachamber.Web.Pages.Events.IndexModel
+@{ ViewData["Title"] = "Events"; }
+<section class="page-hero"><div class="container"><p class="eyebrow">Eventos</p><h1 class="title">Events</h1><p class="lead">Networking nights, seminars, trade missions and our annual awards.</p></div></section>
+<section class="section container stack">
+    <h2 class="h2">Upcoming</h2>
+    @foreach (var e in Model.Upcoming)
+    {
+        <a href="/Events/@e.Slug" class="card card-link event-row">
+            <div class="event-date"><small>@Fmt.Month(e.StartsAt)</small><strong>@Fmt.Day(e.StartsAt)</strong></div>
+            <div class="grow">
+                <h3 class="h3">@e.Title @if (e.MembersOnly) { <span class="badge badge-gold">Members only</span> }</h3>
+                <p class="text-sm text-muted">@Fmt.When(e.StartsAt) · @e.Location</p>
+                <p class="text-sm">@e.Summary</p>
+            </div>
+            <div class="text-sm text-right">
+                <div>Members: <strong>@(e.MemberPrice == 0 ? "Free" : Fmt.Money(e.MemberPrice))</strong></div>
+                @if (!e.MembersOnly) { <div>General: <strong>@(e.PublicPrice == 0 ? "Free" : Fmt.Money(e.PublicPrice))</strong></div> }
+            </div>
+        </a>
+    }
+    @if (Model.Upcoming.Count == 0) { <div class="empty">No upcoming events right now. Subscribe to our newsletter to hear first.</div> }
+    @if (Model.Past.Count > 0)
+    {
+        <h2 class="h2 mt-4">Past events</h2>
+        <div class="grid-3">
+            @foreach (var e in Model.Past) { <div class="card"><p class="text-xs text-muted">@Fmt.When(e.StartsAt)</p><p class="bold">@e.Title</p></div> }
+        </div>
+    }
+</section>

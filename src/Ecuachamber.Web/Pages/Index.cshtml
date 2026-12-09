@@ -1,0 +1,83 @@
+@page
+@model IndexModel
+@{ var site = SiteOpts.Value; }
+@if (Request.Query.ContainsKey("subscribed"))
+{
+    <div class="container mt-2"><div class="notice notice-success">Thanks for subscribing! You'll hear about our next events and news.</div></div>
+}
+<section class="hero">
+    <div class="container">
+        <div>
+            <p class="eyebrow">Since @site.Founded · Florida</p>
+            <h1>Connecting Ecuadorian and American business.</h1>
+            <p class="lead">Networking, binational trade, and a community of entrepreneurs that opens doors between Ecuador and the United States.</p>
+            <div class="row mt-3">
+                <a href="/Membership" class="btn btn-gold btn-lg">Become a member</a>
+                <a href="/Events" class="btn btn-ghost-light btn-lg">Upcoming events</a>
+            </div>
+        </div>
+        <div class="grid-2">
+            <div class="span-all">@Ui.Tile("Networking night")</div>
+            @Ui.Tile("Business awards", "#c8102e", "")
+            @Ui.Tile("Trade mission", "#1d4e9e", "")
+        </div>
+    </div>
+</section>
+<div class="container stats">
+    <div><strong>@(DateTime.UtcNow.Year - site.Founded)+</strong><span>years serving the community</span></div>
+    <div><strong>750+</strong><span>networking events held</span></div>
+    <div><strong>@(Model.ActiveMembers > 0 ? Model.ActiveMembers : "100s")</strong><span>active member businesses</span></div>
+    <div><strong>FEBICHAM</strong><span>access to binational chambers</span></div>
+</div>
+<section class="section container">
+    <div class="grid-3">
+        <div class="card card-accent"><h3 class="h3">Grow your network</h3><p class="text-sm text-muted mt-1">Meet decision-makers at monthly networking events, business roundtables and our annual awards.</p></div>
+        <div class="card card-accent"><h3 class="h3">Get discovered</h3><p class="text-sm text-muted mt-1">Your business listed in our member directory and promoted through chamber channels.</p></div>
+        <div class="card card-accent"><h3 class="h3">Save with partners</h3><p class="text-sm text-muted mt-1">Exclusive discounts and member-only apps from vendors who support our community.</p></div>
+    </div>
+</section>
+<section class="section bg-paper">
+    <div class="container">
+        <div class="row-between mb-3"><div><p class="eyebrow">Calendar</p><h2 class="h2">Upcoming events</h2></div><a href="/Events" class="text-sm bold">All events →</a></div>
+        <div class="grid-3">
+            @foreach (var e in Model.Upcoming)
+            {
+                <a href="/Events/@e.Slug" class="card card-link">
+                    <p class="text-xs bold text-red">@Fmt.When(e.StartsAt).ToUpperInvariant()</p>
+                    <h3 class="h3 mt-1">@e.Title</h3>
+                    <p class="text-sm text-muted mt-1 clamp-3">@e.Summary</p>
+                    <p class="text-sm bold">@(e.MemberPrice == 0 ? "Free for members" : $"Members {Fmt.Money(e.MemberPrice)}")@(e.MembersOnly ? " · Members only" : "")</p>
+                </a>
+            }
+        </div>
+        @if (Model.Upcoming.Count == 0) { <p class="text-muted">New events are announced soon.</p> }
+    </div>
+</section>
+<section class="section container text-center">
+    <p class="eyebrow">Membership</p>
+    <h2 class="h2 mb-3">A tier for every stage of business</h2>
+    <div class="row" style="justify-content:center">
+        @foreach (var t in Model.Tiers)
+        {
+            <a href="/Membership#@t.Slug" class="pill @(t.Featured ? "featured" : "")">@t.Name · @Fmt.Money(t.Price)/yr</a>
+        }
+    </div>
+</section>
+<section class="section bg-paper">
+    <div class="container">
+        <div class="row-between mb-3"><div><p class="eyebrow">News</p><h2 class="h2">From the chamber</h2></div><a href="/News" class="text-sm bold">All news →</a></div>
+        <div class="grid-3">
+            @foreach (var n in Model.Latest)
+            {
+                <a href="/News/@n.Slug" class="card card-link">
+                    <p class="text-xs text-muted">@Fmt.Date(n.PublishedAt)</p>
+                    <h3 class="h3">@n.Title</h3>
+                    <p class="text-sm text-muted mt-1 clamp-3">@n.Excerpt</p>
+                </a>
+            }
+        </div>
+    </div>
+</section>
+<section class="cta-band">
+    <div class="container"><p>Ready to grow with the chamber?</p><a href="/Membership" class="btn btn-outline btn-lg">See membership options</a></div>
+</section>

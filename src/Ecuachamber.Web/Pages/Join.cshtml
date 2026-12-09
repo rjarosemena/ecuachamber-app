@@ -1,0 +1,56 @@
+@page
+@model JoinModel
+@{ ViewData["Title"] = "Join the chamber"; var m = Model.Me?.Member; }
+<section class="page-hero"><div class="container"><p class="eyebrow">Join</p><h1 class="title">Become a member</h1></div></section>
+<section class="section container narrow">
+    @if (m?.Status == MemberStatus.Active)
+    {
+        <div class="notice">You already have an active membership. <a href="/Portal/Billing" class="bold">Manage or upgrade it in your portal.</a></div>
+    }
+    else
+    {
+        <form method="post" class="stack">
+            <div asp-validation-summary="ModelOnly" class="notice notice-error"></div>
+            <div class="card stack">
+                <h2 class="h3">1. Membership tier</h2>
+                <div class="grid-2">
+                    @foreach (var t in Model.Tiers)
+                    {
+                        <label class="choice">
+                            <input type="radio" name="Tier" value="@t.Slug" checked="@(t.Slug == Model.Tier)" />
+                            <span><span class="bold">@t.Name · @Fmt.Money(t.Price)/yr</span><br /><span class="text-xs text-muted">@t.Tagline</span></span>
+                        </label>
+                    }
+                </div>
+            </div>
+            @if (Model.Me is null)
+            {
+                <div class="card">
+                    <h2 class="h3 mb-2">2. Your account</h2>
+                    <div class="form-grid">
+                        <label class="label">Full name<input asp-for="Input.Name" class="input" autocomplete="name" required /></label>
+                        <label class="label">Email<input asp-for="Input.Email" type="email" class="input" autocomplete="email" required /></label>
+                        <label class="label span-all">Password (8+ characters)<input asp-for="Input.Password" class="input" autocomplete="new-password" minlength="8" required /></label>
+                    </div>
+                    <p class="text-xs text-muted mt-2">Already have an account? <a href="/Account/Login?ReturnUrl=/Join" class="bold">Log in</a> first.</p>
+                </div>
+            }
+            else
+            {
+                <div class="notice">Signed in as @Model.Me.Email.</div>
+            }
+            <div class="card">
+                <h2 class="h3 mb-2">@(Model.Me is null ? "3" : "2"). Business details (for the directory)</h2>
+                <div class="form-grid">
+                    <label class="label">Company / organization<input asp-for="Input.CompanyName" class="input" /></label>
+                    <label class="label">Industry<input asp-for="Input.Industry" class="input" placeholder="e.g. Import/Export, Legal, Real Estate" /></label>
+                    <label class="label">Phone<input asp-for="Input.Phone" class="input" /></label>
+                    <label class="label">City<input asp-for="Input.City" class="input" /></label>
+                    <label class="label span-all">Website<input asp-for="Input.Website" class="input" placeholder="https://" /></label>
+                </div>
+            </div>
+            <button class="btn btn-gold btn-lg btn-block">Continue to secure payment</button>
+            <p class="text-center text-xs text-muted">Your membership activates as soon as payment is confirmed.</p>
+        </form>
+    }
+</section>

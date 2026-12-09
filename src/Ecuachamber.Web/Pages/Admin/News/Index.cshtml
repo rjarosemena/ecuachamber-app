@@ -1,0 +1,11 @@
+@page
+@inject AppDbContext Db
+@using Microsoft.EntityFrameworkCore
+@{ ViewData["Title"] = "News"; var items = await Db.News.OrderByDescending(n => n.PublishedAt).ToListAsync(); }
+<div class="row-between"><h1 class="h2">News</h1><a href="/Admin/News/Edit" class="btn btn-primary">+ New article</a></div>
+<div class="card flush">
+    <table class="table">
+        <thead><tr><th>Title</th><th>Date</th><th>Status</th></tr></thead>
+        <tbody>@foreach (var n in items) { <tr><td><a href="/Admin/News/Edit/@n.Id">@n.Title</a></td><td>@Fmt.Date(n.PublishedAt)</td><td>@(n.Published ? "Published" : "Draft")</td></tr> }</tbody>
+    </table>
+</div>

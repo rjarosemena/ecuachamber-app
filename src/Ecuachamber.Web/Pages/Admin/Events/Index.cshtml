@@ -1,0 +1,25 @@
+@page
+@inject AppDbContext Db
+@using Microsoft.EntityFrameworkCore
+@{
+    ViewData["Title"] = "Events";
+    var rows = await Db.Events.OrderByDescending(e => e.StartsAt).Select(e => new
+    {
+        e,
+        Tickets = e.Registrations.Where(r => r.Status != RegistrationStatus.Cancelled).Sum(r => (int?)r.Tickets) ?? 0,
+        Revenue = e.Registrations.Where(r => r.Status == RegistrationStatus.Confirmed).Select(r => r.Amount).ToList(),
+    }).ToListAsync();
+}
+<div class="row-between"><h1 class="h2">Events</h1><a href="/Admin/Events/Edit" class="btn btn-primary">+ New event</a></div>
+<div class="card flush">
+    <table class="table">
+        <thead><tr><th>Event</th><th>When</th><th>Registered</th><th>Revenue</th><th>Visibility</th></tr></thead>
+        <tbody>
+            @foreach (var r in rows)
+            {
+                <tr><td><a href="/Admin/Events/Edit/@r.e.Id" class="bold">@r.e.Title</a></td><td>@Fmt.When(r.e.StartsAt)</td><td>@r.Tickets@(r.e.Capacity is int c ? $" / {c}" : "")</td>
+                    <td>@Fmt.Money(r.Revenue.Sum())</td><td>@(r.e.Published ? "Published" : "Draft")@(r.e.MembersOnly ? " · members only" : "")</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,23 @@
+@page
+@inject AppDbContext Db
+@inject CurrentUser Current
+@using Microsoft.EntityFrameworkCore
+@{
+    ViewData["Title"] = "Member directory";
+    var q = (Request.Query["q"].ToString() ?? "").Trim();
+    var rows = await Db.Members.Include(m => m.Tier).Where(m => m.Status == MemberStatus.Active && m.ShowInDirectory).ToListAsync();
+    var list = rows.Where(m => q == "" || $"{m.CompanyName} {m.Industry} {m.City} {m.ContactName}".Contains(q, StringComparison.OrdinalIgnoreCase)).OrderBy(m => m.DisplayName).ToList();
+    var isMember = await Current.IsActiveMemberAsync();
+}
+<section class="page-hero"><div class="container"><p class="eyebrow">Directorio</p><h1 class="title">Member directory</h1><p class="lead">Find and do business with chamber members.</p></div></section>
+<section class="section-sm container">
+    <form class="filters mb-3"><input name="q" value="@q" placeholder="Search by company, industry or city" class="input" style="min-width:320px" /><button class="btn btn-primary">Search</button></form>
+    @if (isMember) { <p class="text-sm mb-2">You're a member: <a href="/Portal/Directory" class="bold">open the full directory with contact details →</a></p> }
+    else { <p class="text-sm text-muted mb-2">Contact details are visible to members. <a href="/Membership" class="bold">Join the chamber</a></p> }
+    <div class="grid-3">
+        @foreach (var m in list)
+        {
+            <div class="card"><p class="bold text-navy">@m.DisplayName</p><p class="text-sm text-muted">@string.Join(" · ", new[] { m.Industry, m.City }.Where(s => s != ""))</p><span class="tag mt-1">@m.Tier.Name</span></div>
+        }
+    </div>
+</section>

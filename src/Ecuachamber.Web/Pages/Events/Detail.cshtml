@@ -1,0 +1,55 @@
+@page "/Events/{slug}"
+@model Ecuachamber.Web.Pages.Events.DetailModel
+@{ var e = Model.Event; ViewData["Title"] = e.Title; }
+<section class="section container split">
+    <div>
+        <a href="/Events" class="text-sm">← All events</a>
+        <h1 class="title mt-2">@e.Title</h1>
+        <p class="text-muted mt-1">@Fmt.When(e.StartsAt) · @e.Location</p>
+        <div class="mt-3 mb-3">@Ui.Tile(e.Title, cls: "h-56")</div>
+        <div class="prose">@Ui.Paragraphs(e.Description)</div>
+    </div>
+    <aside>
+        <div class="card stack" style="position:sticky;top:90px">
+            @if (Model.Registered?.Status == RegistrationStatus.Confirmed) { <div class="notice notice-success">You're registered! A confirmation was sent to @Model.Registered.Email.</div> }
+            @if (Request.Query.ContainsKey("failed")) { <div class="notice notice-warn">The payment didn't go through. You can try again below.</div> }
+            <div class="text-sm">
+                <div>Members: <strong>@(e.MemberPrice == 0 ? "Free" : Fmt.Money(e.MemberPrice))</strong></div>
+                @if (!e.MembersOnly) { <div>General admission: <strong>@(e.PublicPrice == 0 ? "Free" : Fmt.Money(e.PublicPrice))</strong></div> }
+                @if (Model.Remaining is int r) { <div class="text-muted mt-1">@r seats remaining</div> }
+            </div>
+            @if (Model.Closed)
+            {
+                <div class="notice">Registration is closed.</div>
+            }
+            else if (Model.Remaining == 0)
+            {
+                <div class="notice notice-warn">This event is sold out.</div>
+            }
+            else if (e.MembersOnly && !Model.IsMember)
+            {
+                <div class="notice">This event is for active members. <a href="/Account/Login?ReturnUrl=/Events/@e.Slug" class="bold">Log in</a> or <a href="/Membership" class="bold">join the chamber</a>.</div>
+            }
+            else
+            {
+                <form method="post" class="stack-sm">
+                    <h2 class="h3">Register</h2>
+                    <div asp-validation-summary="All" class="validation-summary-errors"></div>
+                    <input asp-for="Name" class="input" placeholder="Full name" required />
+                    <input asp-for="Email" type="email" class="input" placeholder="Email" required />
+                    <input asp-for="Company" class="input" placeholder="Company" />
+                    <label class="label">Tickets
+                        <select asp-for="Tickets" class="input">
+                            @for (var i = 1; i <= Math.Min(10, Model.Remaining ?? 10); i++) { <option value="@i">@i</option> }
+                        </select>
+                    </label>
+                    <button class="btn btn-gold btn-block">@(Model.Price > 0 ? $"Register · {Fmt.Money(Model.Price)} per ticket" : "Register for free")</button>
+                    @if (!Model.IsMember && e.MemberPrice < e.PublicPrice)
+                    {
+                        <p class="text-xs text-muted">Members save @Fmt.Money(e.PublicPrice - e.MemberPrice) per ticket. <a href="/Account/Login?ReturnUrl=/Events/@e.Slug">Log in</a></p>
+                    }
+                </form>
+            }
+        </div>
+    </aside>
+</section>

@@ -1,0 +1,22 @@
+@page
+@model Ecuachamber.Web.Pages.Admin.BenefitsModel
+@{ ViewData["Title"] = "Member benefits"; var list = Model.Benefits.Cast<Benefit?>().Append(null); }
+<h1 class="h2">Member benefits</h1>
+@foreach (var b in list)
+{
+    <details class="card">
+        <summary>@(b is null ? "+ New benefit" : $"{b.Title} · {b.Partner} · level {b.MinLevel}{(b.Active ? "" : " · inactive")}")</summary>
+        <form method="post" class="form-grid cols-3">
+            <input type="hidden" name="id" value="@(b?.Id ?? 0)" />
+            <input name="title" value="@b?.Title" placeholder="Title" class="input" required />
+            <input name="partner" value="@b?.Partner" placeholder="Partner" class="input" />
+            <input name="category" value="@b?.Category" placeholder="Category" class="input" />
+            <textarea name="description" rows="2" placeholder="Description" class="input span-all">@b?.Description</textarea>
+            <input name="code" value="@b?.Code" placeholder="Member code" class="input" />
+            <input name="url" value="@b?.Url" placeholder="Redeem URL" class="input" />
+            <label class="label">Min. tier level<input name="minLevel" type="number" min="1" value="@(b?.MinLevel ?? 1)" class="input" /></label>
+            <label class="check"><input type="checkbox" name="active" value="true" checked="@(b?.Active ?? true)" /> Active</label>
+            <div><button class="btn btn-primary">Save</button></div>
+        </form>
+    </details>
+}

@@ -1,0 +1,21 @@
+@page
+@inject AppDbContext Db
+@using Microsoft.EntityFrameworkCore
+@{
+    ViewData["Title"] = "News";
+    var items = await Db.News.Where(n => n.Published).OrderByDescending(n => n.PublishedAt).ToListAsync();
+    var colors = new[] { "#0b2a5b", "#c8102e", "#1d4e9e" };
+}
+<section class="page-hero"><div class="container"><p class="eyebrow">Noticias</p><h1 class="title">News & announcements</h1></div></section>
+<section class="section container grid-3">
+    @for (var i = 0; i < items.Count; i++)
+    {
+        var n = items[i];
+        <a href="/News/@n.Slug" class="card card-link">
+            <div class="mb-2">@Ui.Tile(color: colors[i % 3], cls: "h-36")</div>
+            <p class="text-xs text-muted">@Fmt.Date(n.PublishedAt)</p>
+            <h2 class="h3">@n.Title</h2>
+            <p class="text-sm text-muted mt-1">@n.Excerpt</p>
+        </a>
+    }
+</section>

@@ -1,0 +1,54 @@
+@page
+@model Ecuachamber.Web.Pages.Portal.IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var m = Model.Me.Member;
+    var left = Fmt.DaysUntil(m?.ExpiresAt);
+    var q = Request.Query;
+}
+<h1 class="h2">Welcome, @Fmt.FirstName(Model.Me.FullName)</h1>
+@if (q.ContainsKey("welcome") && q.ContainsKey("paid")) { <div class="notice notice-success">Welcome to the chamber! Your membership is active and a receipt was emailed to you.</div> }
+@if (q.ContainsKey("failed")) { <div class="notice notice-warn">Your payment didn't go through. You can try again from <a href="/Portal/Billing">billing</a>.</div> }
+@if (q.ContainsKey("inactive")) { <div class="notice notice-warn">That area is for active members. Complete or renew your membership to unlock it.</div> }
+
+@if (m is null)
+{
+    <div class="notice">You don't have a membership yet. <a href="/Membership" class="bold">Choose a tier to join →</a></div>
+}
+else if (m.Status != MemberStatus.Active)
+{
+    <div class="card card-left-red row-between">
+        <div><p class="bold">Your @m.Tier.Name membership is @m.Status.ToString().ToLowerInvariant().</p>
+            <p class="text-sm text-muted">@(m.Status == MemberStatus.Pending ? "Complete your payment to activate it." : "Renew to restore your member access.")</p></div>
+        <a href="/Portal/Billing" class="btn btn-gold">@(m.Status == MemberStatus.Pending ? "Complete payment" : "Renew now")</a>
+    </div>
+}
+else if (left <= 30)
+{
+    <div class="card card-left-gold row-between"><p><strong>Your membership expires in @left days</strong> (@Fmt.Date(m.ExpiresAt)).</p><a href="/Portal/Billing" class="btn btn-gold">Renew</a></div>
+}
+
+@if (m is not null)
+{
+    <div class="grid-3">
+        <a href="/Portal/Billing" class="card card-link kpi"><div class="label-sm">Tier</div><div class="value">@m.Tier.Name</div><div class="text-xs text-muted">@Fmt.Money(m.Tier.Price)/year</div></a>
+        <div class="card kpi"><div class="label-sm">Status</div><div class="value">@Ui.Badge(m.Status)</div><div class="text-xs text-muted">@(m.JoinedAt is null ? "" : $"Member since {Fmt.Date(m.JoinedAt)}")</div></div>
+        <a href="/Portal/Billing" class="card card-link kpi"><div class="label-sm">Renews / expires</div><div class="value">@Fmt.Date(m.ExpiresAt)</div><div class="text-xs text-muted">Auto-renew @(m.AutoRenew ? "on" : "off")</div></a>
+    </div>
+}
+<div class="grid-2">
+    <div class="card">
+        <div class="row-between mb-2"><h2 class="h3">Upcoming events</h2><a href="/Events" class="text-sm">All</a></div>
+        @foreach (var e in Model.Events)
+        {
+            <div class="mb-2"><a href="/Events/@e.Slug" class="bold">@e.Title</a><div class="text-xs text-muted">@Fmt.When(e.StartsAt) · Members @(e.MemberPrice == 0 ? "free" : Fmt.Money(e.MemberPrice))</div></div>
+        }
+    </div>
+    <div class="card">
+        <div class="row-between mb-2"><h2 class="h3">Latest on the board</h2><a href="/Portal/Board" class="text-sm">Open board</a></div>
+        @foreach (var p in Model.Posts)
+        {
+            <div class="mb-2">@Ui.Badge(p.Type) <span class="bold">@p.Title</span><div class="text-xs text-muted">@p.Member.DisplayName · @Fmt.Date(p.CreatedAt)</div></div>
+        }
+    </div>
+</div>

@@ -1,0 +1,25 @@
+@page
+@model Ecuachamber.Web.Pages.Admin.Crm.SegmentsModel
+@{ ViewData["Title"] = "Segments"; var list = Model.Segments.Select(x => ((Segment?)x.Segment, x.Count)).Append((null, 0)); }
+<h1 class="h2">Segments</h1>
+<p class="text-sm text-muted">Dynamic audiences for campaigns. Counts update automatically as members join, renew or lapse. Known tags: @(Model.Tags.Count > 0 ? string.Join(", ", Model.Tags) : "none yet").</p>
+@foreach (var (s, count) in list)
+{
+    var r = s?.Rules ?? new SegmentRules();
+    <details class="card">
+        <summary>@(s is null ? "+ New segment" : $"{s.Name} · {count} recipients · {s.Description}")</summary>
+        <form method="post" class="stack-sm">
+            <input type="hidden" name="id" value="@(s?.Id ?? 0)" />
+            <div class="form-grid">
+                <input name="name" value="@s?.Name" placeholder="Segment name" class="input" required />
+                <input name="description" value="@s?.Description" placeholder="Description" class="input" />
+            </div>
+            <input name="tags" value="@string.Join(", ", r.Tags)" placeholder="Has any of these tags (comma separated)" class="input" />
+            <div><div class="label">Membership status</div><div class="row">@foreach (var x in SegmentsModel.Statuses) { <label class="check"><input type="checkbox" name="statuses" value="@x" checked="@r.MemberStatuses.Contains(x)" />@x</label> }</div></div>
+            <div><div class="label">Tier</div><div class="row">@foreach (var t in Model.Tiers) { <label class="check"><input type="checkbox" name="tierIds" value="@t.Id" checked="@r.TierIds.Contains(t.Id)" />@t.Name</label> }</div></div>
+            <div><div class="label">Source</div><div class="row">@foreach (var x in SegmentsModel.Sources) { <label class="check"><input type="checkbox" name="sources" value="@x" checked="@r.Sources.Contains(x)" />@x</label> }</div></div>
+            <p class="text-xs text-muted">Empty filters match everyone. Only subscribed contacts are ever included.</p>
+            <div><button class="btn btn-primary">Save segment</button></div>
+        </form>
+    </details>
+}

@@ -1,0 +1,29 @@
+@page
+@model Ecuachamber.Web.Pages.Admin.PaymentsModel
+@{ ViewData["Title"] = "Payments"; var total = Model.Payments.Where(p => p.Status == PaymentStatus.Paid).Sum(p => p.Amount); }
+<h1 class="h2">Payments</h1>
+<form class="filters">
+    <select name="status" class="input"><option value="">All statuses</option>@foreach (var s in Enum.GetValues<PaymentStatus>()) { <option selected="@(s == Model.Status)">@s</option> }</select>
+    <select name="kind" class="input"><option value="">All types</option>@foreach (var k in Enum.GetValues<PaymentKind>()) { <option selected="@(k == Model.Kind)">@k</option> }</select>
+    <button class="btn btn-primary">Filter</button>
+    <span class="ml-auto text-sm" style="align-self:center">Paid total: <strong>@Fmt.Money(total)</strong></span>
+</form>
+<div class="card flush">
+    <table class="table">
+        <thead><tr><th>#</th><th>Date</th><th>Payer</th><th>Description</th><th>Type</th><th>Amount</th><th>Via</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var p in Model.Payments)
+            {
+                <tr>
+                    <td>@p.Id</td><td>@Fmt.Date(p.PaidAt ?? p.CreatedAt)</td><td>@(p.User?.FullName ?? "Guest")</td><td>@p.Description</td><td>@p.Kind</td><td>@Fmt.Money(p.Amount)</td><td>@p.Provider/@p.Method</td><td>@Ui.Badge(p.Status)</td>
+                    <td>
+                        <form method="post" asp-page-handler="Set" asp-route-id="@p.Id" asp-route-status="@Model.Status" asp-route-kind="@Model.Kind">
+                            @if (p.Status == PaymentStatus.Pending) { <button name="newStatus" value="Paid" class="btn btn-outline btn-sm">Mark paid</button> }
+                            @if (p.Status == PaymentStatus.Paid) { <button name="newStatus" value="Refunded" class="btn btn-outline btn-sm">Mark refunded</button> }
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

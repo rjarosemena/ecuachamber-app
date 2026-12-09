@@ -1,0 +1,14 @@
+@page
+@model Ecuachamber.Web.Pages.Admin.MessagesModel
+@{ ViewData["Title"] = "Contact inbox"; }
+<h1 class="h2">Contact inbox</h1>
+@if (Model.Messages.Count == 0) { <div class="empty">No messages yet.</div> }
+@foreach (var m in Model.Messages)
+{
+    <div class="card @(m.Handled ? "dim" : "card-left-gold")">
+        <div class="row-between text-sm"><strong>@m.Name · <a href="mailto:@m.Email">@m.Email</a></strong><span class="text-muted">@Fmt.When(m.CreatedAt)</span></div>
+        @if (m.Subject != "") { <p class="bold mt-1">@m.Subject</p> }
+        <p class="text-sm pre mt-1">@m.Message</p>
+        <form method="post" asp-route-id="@m.Id"><button name="handled" value="@(!m.Handled)" class="btn btn-outline btn-sm">@(m.Handled ? "Mark unread" : "Mark handled")</button></form>
+    </div>
+}

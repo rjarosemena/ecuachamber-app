@@ -1,0 +1,26 @@
+@page
+@inject AppDbContext Db
+@inject CurrentUser Current
+@using Microsoft.EntityFrameworkCore
+@{
+    ViewData["Title"] = "My events";
+    var me = (await Current.GetAsync())!;
+    var email = me.Email!.ToLowerInvariant();
+    var regs = await Db.Registrations.Include(r => r.Event).Where(r => r.UserId == me.Id || r.Email == email).OrderByDescending(r => r.Event.StartsAt).ToListAsync();
+}
+<h1 class="h2">My events</h1>
+@if (regs.Count == 0) { <div class="empty">No registrations yet. <a href="/Events">Browse events</a></div> }
+else
+{
+    <div class="card flush">
+        <table class="table">
+            <thead><tr><th>Event</th><th>When</th><th>Tickets</th><th>Paid</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var r in regs)
+                {
+                    <tr><td><a href="/Events/@r.Event.Slug">@r.Event.Title</a></td><td>@Fmt.When(r.Event.StartsAt)</td><td>@r.Tickets</td><td>@Fmt.Money(r.Amount)</td><td>@Ui.Badge(r.Status)</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

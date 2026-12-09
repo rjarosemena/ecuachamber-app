@@ -1,0 +1,29 @@
+@page
+@model Ecuachamber.Web.Pages.Portal.ProfileModel
+@{ ViewData["Title"] = "Profile & settings"; var hasMember = Model.Me.Member is not null; }
+<h1 class="h2">Profile & settings</h1>
+<div class="card">
+    <form method="post" class="form-grid">
+        <label class="label">Your name<input asp-for="Input.FullName" class="input" /></label>
+        <label class="label">Email<input value="@Model.Me.Email" disabled class="input" /></label>
+        @if (hasMember)
+        {
+            <label class="label">Company<input asp-for="Input.CompanyName" class="input" /></label>
+            <label class="label">Industry<input asp-for="Input.Industry" class="input" /></label>
+            <label class="label">Phone<input asp-for="Input.Phone" class="input" /></label>
+            <label class="label">City<input asp-for="Input.City" class="input" /></label>
+            <label class="label span-all">Website<input asp-for="Input.Website" class="input" /></label>
+            <label class="label span-all">About your business (shown in the directory)<textarea asp-for="Input.Bio" rows="4" class="input"></textarea></label>
+            <label class="check span-all"><input asp-for="Input.ShowInDirectory" /> Show my business in the member directory</label>
+        }
+        <div><button class="btn btn-primary">Save profile</button></div>
+    </form>
+</div>
+<div class="card" style="max-width:460px">
+    <h2 class="h3 mb-2">Change password</h2>
+    <form method="post" asp-page-handler="Password" class="stack-sm">
+        <input name="current" type="password" placeholder="Current password" required class="input" autocomplete="current-password" />
+        <input name="password" type="password" placeholder="New password (8+ characters)" minlength="8" required class="input" autocomplete="new-password" />
+        <button class="btn btn-outline">Update password</button>
+    </form>
+</div>

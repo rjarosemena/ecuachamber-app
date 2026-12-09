@@ -1,0 +1,17 @@
+@page
+@model Ecuachamber.Web.Pages.Portal.AppsModel
+@{ ViewData["Title"] = "Vendor apps"; }
+<h1 class="h2">Vendor apps</h1>
+<p class="text-sm text-muted">Business tools from partner vendors. Launching an app signs you in with your chamber membership.</p>
+<div class="grid-2">
+    @foreach (var a in Model.Apps)
+    {
+        <div class="card card-col">
+            <h2 class="h3">@a.Name</h2>
+            <p class="text-sm text-blue">by @a.Vendor</p>
+            <p class="text-sm mt-1">@a.Description</p>
+            @if (a.MinLevel <= Model.Level) { <a href="/Portal/Apps/Launch/@a.Id" target="_blank" rel="noreferrer" class="btn btn-primary push" style="align-self:flex-start">Launch app ↗</a> }
+            else { <p class="text-xs bold text-muted push">🔒 Requires a higher tier</p> }
+        </div>
+    }
+</div>
