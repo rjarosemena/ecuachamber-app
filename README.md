@@ -1,57 +1,122 @@
-# Ecuachamber — Ecuadorian American Chamber of Commerce web app
+# Ecuachamber web app (PHP edition)
 
-Public website, membership signup and renewals, member portal, events, gallery, mailing CRM and admin dashboard in one Next.js app.
+Website, member portal, events, mailing CRM and admin for the Ecuadorian American Chamber of Commerce,
+built in **plain PHP 8.1+ and MySQL** so it runs on ordinary cPanel shared hosting such as **GoDaddy**.
 
-## Quick start
+- No framework, no Composer, no build step: you upload the files and run the installer in your browser.
+- Everything the site serves lives in [`public_html/`](public_html). That folder is what you upload.
+- Payments and email are mocked by default so the whole site works before any account is connected.
+
+![Home page](docs/screenshots/php-home.png)
+
+## What's inside
+
+- **Public site**: home, about, membership tiers, online signup with payment, events with registration and tickets, news, gallery, benefits, public directory, contact form, newsletter signup.
+- **Member portal** (`/portal`): dashboard, billing and renewal (early renewal, change tier, auto-renew preference), benefits unlocked by tier, vendor apps (plain link or signed single sign-on token), member directory with contact details, needs and offers board, my events, profile and password.
+- **Admin** (`/admin`, staff and admins): dashboard with a "before going live" checklist, members (add by hand, record checks/cash/Zelle), renewals, payments, tiers, events with check-in and attendee CSV, needs and offers moderation, benefits, vendor apps, news, gallery uploads, contact inbox, email log, staff and roles, CSV exports.
+- **Mailing CRM** (`/admin/crm`): contacts with tags and CSV import, rule-based segments (tags, member status, tier, source), campaigns with `{{firstName}}` and `{{company}}` merge fields and one-click unsubscribe.
+- **Renewals**: reminders 30 and 7 days before expiry, and lapsed memberships marked expired, once a day.
+
+Membership tiers (annual): Benefactor $2,000 · Corporativo $750 · Empresarial $450 · Emprendedor / Individual $150 · Estudiante $50.
+
+## Deploy to GoDaddy (cPanel hosting)
+
+You need a GoDaddy **Web Hosting (cPanel)** plan. Windows/Plesk plans and the GoDaddy Website Builder can't run it.
+
+1. **Pick PHP 8.1 or newer.** In cPanel, open **Select PHP Version** (or **MultiPHP Manager**) and choose PHP 8.2 or 8.3 for the domain. Make sure the `pdo_mysql`, `mbstring`, `curl` and `intl` extensions are ticked (they normally are).
+2. **Create the database.** In cPanel > **MySQL Databases**:
+   - create a database (for example `cpuser_ecuachamber`),
+   - create a user with a strong password,
+   - add the user to the database with **ALL PRIVILEGES**.
+   Write down the three names and the password.
+3. **Upload the files.** Download `ecuachamber-php.zip` (or zip the *contents* of `public_html/` yourself). In cPanel > **File Manager**, open `public_html` (or the folder of an addon domain or subfolder), click **Upload**, upload the zip, then right-click it and choose **Extract**. You should now see `index.php`, `.htaccess`, `app/`, `assets/` and `uploads/` directly inside the folder. Delete the zip.
+   - Turn on **Settings > Show Hidden Files** in File Manager to see `.htaccess`. It must be there: it routes the pages and blocks access to `app/`.
+   - Installing in a subfolder (for example `public_html/chamber`, reached at `yourdomain.com/chamber`) also works; the app detects the folder.
+4. **Run the installer right away.** Visit `https://yourdomain.com/install`. Enter the database name, user and password (host is `localhost` on GoDaddy), and confirm the site address. Leave **Load demo data** ticked to try everything with fictional members, or untick it for a clean live site. The installer writes `app/config.php`, creates the tables and then locks itself.
+   - If it says it can't write `app/config.php`, it shows the file's text: create `app/config.php` in File Manager, paste the text, save, and reload `/install`.
+5. **Log in and secure the admin.** Log in at `/login` with `admin@ecuachamber.example` / `ChangeMe123!`. You'll be made to choose a new password before anything else. Then, on the same Profile page, change the email to your real address (or create your own admin under Admin > Staff & roles and remove the demo one).
+6. **Fill in the chamber's details** in `app/config.php` (File Manager > right-click > Edit): name, address, phone, email, office hours. See [Settings](#settings) for payments and email.
+7. **Turn on HTTPS.** GoDaddy cPanel plans include a free SSL certificate (cPanel > **SSL/TLS Status** > Run AutoSSL). Once `https://` works, uncomment the two "force HTTPS" lines at the top of `.htaccess`, and make sure `base_url` in `app/config.php` starts with `https://`.
+8. **Schedule the daily renewal job.** cPanel > **Cron Jobs** > Add New Cron Job, "Once Per Day", command:
+   ```
+   /usr/local/bin/php /home/YOUR_CPANEL_USER/public_html/app/cron.php
+   ```
+   (Replace the user name, and the folder if you installed in a subfolder.) Without the cron job the app still runs the renewal job the first time someone opens the portal or admin each day, so this is a safety net.
+9. **Before launch:** if you installed with demo data, start over clean: in phpMyAdmin select the database, check all tables and choose **Drop**, delete `app/config.php`, and visit `/install` again with demo data unticked. The admin dashboard lists anything still left to do.
+
+**Backups**: the data lives in the MySQL database plus any photos in `uploads/`. cPanel > **Backup** can download both. Keep a copy of `app/config.php` somewhere safe.
+
+**Updating** to a newer version of the code: upload and overwrite the files, but keep your `app/config.php` and `uploads/` folder.
+
+## Settings
+
+All settings live in `app/config.php` (created by the installer from [`app/config.sample.php`](public_html/app/config.sample.php)). It is blocked from the web by `.htaccess`. Never commit it.
+
+| Setting | Values | Notes |
+|---|---|---|
+| `payments.provider` | `mock`, `stripe` | `mock` is a built-in test checkout: no money moves. For Stripe set `stripe_secret_key` and `stripe_webhook_secret`, and in the Stripe dashboard add a webhook to `https://yourdomain.com/api/webhooks/stripe` for the `checkout.session.completed` event. |
+| `email.provider` | `mock`, `mail`, `resend` | `mock` only records messages in Admin > Email log. `mail` uses the hosting's built-in mail (works on GoDaddy; set `from` to an address on your domain, created in cPanel > Email Accounts). `resend` uses the [Resend](https://resend.com) API with `resend_api_key` (better delivery and better for campaigns to large lists). Every email is logged either way. |
+| `integrations.vendor_sso_secret` | string | Signs the `ec_token` (HS256 JWT, 5 minutes) passed to "token" vendor apps. Share it with the vendor. |
+| `integrations.cron_secret` | string | Lets an outside scheduler run renewals: `GET /api/cron/renewals?key=<secret>`. |
+| `site.base_url` | URL | Used for links inside emails and payment redirects. Include the subfolder if there is one. |
+| `site.timezone` | IANA zone | Dates are stored in UTC and shown in this zone (default `America/New_York`). |
+| `debug` | `true`/`false` | Shows error details in the browser. Keep `false` on the live site. |
+
+Every payment, whether test checkout, Stripe webhook, or staff recording a check, is fulfilled by `mark_paid()` in [`app/lib/services.php`](public_html/app/lib/services.php), and every email goes through `send_email()` in the same file, so adding another provider means adding a branch there.
+
+## Run it on your computer
+
+You need PHP 8.1+ with `pdo_mysql`, and MySQL or MariaDB (XAMPP, MAMP, Laragon or Homebrew all work).
 
 ```bash
-npm install
-cp .env.example .env        # defaults work as-is for local testing
-npm run db:seed             # creates data/ecuachamber.db with demo content
-npm run dev                 # http://localhost:3000
+# 1. Create a database and user
+mysql -u root -e "CREATE DATABASE ecuachamber CHARACTER SET utf8mb4;
+  CREATE USER 'ecua'@'localhost' IDENTIFIED BY 'ecua';
+  GRANT ALL ON ecuachamber.* TO 'ecua'@'localhost';"
+
+# 2. Start PHP's built-in server
+cd public_html
+php -S localhost:8000 index.php
+
+# 3. Open http://localhost:8000/install and enter ecuachamber / ecua / ecua (host 127.0.0.1)
 ```
 
-Demo logins (change or remove before going live):
+To start over, drop and recreate the database and delete `public_html/app/config.php`.
 
-| Role   | Email                          | Password      |
-|--------|--------------------------------|---------------|
-| Admin  | admin@ecuachamber.example      | ChangeMe123!  |
-| Staff  | staff@ecuachamber.example      | ChangeMe123!  |
-| Member | maria@andescoffee.example      | Member123!    |
+### Demo logins (with demo data)
 
-`npm run db:reset` wipes and re-seeds the database.
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@ecuachamber.example | ChangeMe123! (must be changed at first log in) |
+| Staff | staff@ecuachamber.example | ChangeMe123! (must be changed at first log in) |
+| Member | maria@andescoffee.example | Member123! |
 
-## What's included
+The membership tiers and the chamber's address are real; every member, event, post, partner and photo in the demo data is fictional.
 
-**Public site**: home, about, membership tiers, online signup (`/join`), events with registration, news, gallery, member benefits overview, public directory, contact form, newsletter signup, unsubscribe page.
+## Tests
 
-**Member portal** (`/portal`): membership status and renewal reminders, renew or change tier, payment history and receipts, exclusive benefits (unlocked by tier level), vendor apps with signed sign-in handoff, full member directory with contact details, needs & offers board, my event registrations, profile/directory listing, password change.
+[`tests/smoke.php`](tests/smoke.php) drives a running copy end to end (about 80 checks: every page, signup and test payment, event tickets, member portal, forced admin password change, admin edits, CSV import and export, campaigns, renewals, vendor token launch, CSRF and access rules). Run it against a **fresh install with demo data**:
 
-**Admin** (`/admin`, staff and admin roles): dashboard KPIs, members (search, edit, manual add, record check/cash/Zelle payments, staff notes), renewals (expiring list + run reminder job), payments, tiers editor, events (create/edit, registrations, check-in, CSV export), needs & offers moderation, benefits, vendor apps, mailing CRM (contacts with tags, CSV import/export, dynamic segments, campaigns with preview and send), email log, news, gallery, contact inbox, staff roles.
+```bash
+php tests/smoke.php http://localhost:8000
+```
 
-## Architecture
+## Code layout
 
-- Next.js 16 (App Router, server components + server actions), TypeScript, Tailwind CSS 4
-- Drizzle ORM. SQLite for development (`src/lib/db`); migrations in `drizzle/` run automatically on startup
-- Auth: email/password (bcrypt), server-side sessions in the DB, httpOnly cookie. Roles: member, staff, admin
-- `src/proxy.ts` redirects signed-out visitors away from `/portal` and `/admin`; layouts enforce roles and active membership
+```
+public_html/            <- upload the contents of this folder
+  index.php             front controller (all pages go through it)
+  .htaccess             URL routing and protection for app/
+  assets/css/site.css   design (navy / gold / red, no build step)
+  uploads/              gallery photos uploaded from the admin
+  app/                  not web-accessible
+    bootstrap.php       config, session, routes
+    config.sample.php   settings template (the installer writes config.php)
+    cron.php            daily renewal job for cPanel Cron Jobs
+    lib/                database, auth, helpers, email/payments/billing/CRM, installer and demo data
+    pages/              one file per page: public/, account/, portal/, admin/, api/
+    views/layouts.php   page chrome for the site, portal and admin
+    sql/schema.sql      MySQL schema (also importable in phpMyAdmin)
+```
 
-### Integration points
-
-| Concern  | File | Today | Production |
-|----------|------|-------|------------|
-| Payments | `src/lib/integrations/payments.ts` | `mock`: built-in test checkout at `/pay/[id]` | `stripe`: Stripe Checkout + webhook at `/api/webhooks/stripe` |
-| Email    | `src/lib/integrations/email.ts` | `mock`: stored in Admin > Email log | `resend` (or add SendGrid/SES/Postmark with the same interface) |
-| Renewals | `src/lib/billing.ts` `runRenewalJob()` | Admin > Renewals button | Daily cron hitting `/api/cron/renewals` with `CRON_SECRET` |
-| Vendor SSO | `src/app/portal/apps/[id]/launch/route.ts` | HS256 token in `?ec_token=` | Same, or OIDC/SAML per vendor |
-| Photos   | Admin > Gallery (image URLs) | URLs | Add uploads via Vercel Blob / S3 |
-
-All payments, whatever the source (test checkout, Stripe webhook, staff recording a check), are fulfilled by `markPaymentPaid()` in `src/lib/billing.ts`, which activates/extends memberships one year, confirms event registrations and emails a receipt.
-
-### Database in production
-
-The app awaits every query, so the driver can be swapped in `src/lib/db/index.ts`. Easiest path: Turso/libSQL (keeps this SQLite schema). For Postgres (e.g. Neon), port `schema.ts` to `drizzle-orm/pg-core` and regenerate migrations.
-
-## Scripts
-
-`dev`, `build`, `start`, `lint`, `typecheck`, `db:generate` (after schema changes), `db:seed`, `db:reset`.
+Security basics included: password hashing (`password_hash`), CSRF tokens on every form, prepared statements everywhere, output escaping, login throttling, session reset on password change, uploads checked as real images and never executed, and `app/` blocked from the web.
