@@ -160,6 +160,8 @@ details.card[open] > summary { margin-bottom: 16px; }
 .tile { position: relative; display: flex; align-items: flex-end; overflow: hidden; border-radius: 10px; min-height: 120px; background: linear-gradient(135deg, var(--c, #0b2a5b), #1d4e9e 60%, #f2b705 140%); }
 .tile svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .15; }
 .tile span { position: relative; margin: 12px; color: #fff; font-size: .75rem; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.tile-photo { background-size: cover; background-position: center; }
+.tile-photo span { background: rgba(7,28,61,.55); padding: 3px 8px; border-radius: 6px; }
 .tile-img { width: 100%; height: 220px; object-fit: cover; border-radius: 10px; display: block; }
 .h-44 { min-height: 176px; } .h-56 { min-height: 224px; } .h-36 { min-height: 144px; }
 .avatar { width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 12px; background: linear-gradient(135deg, var(--navy), var(--blue)); }

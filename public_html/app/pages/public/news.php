@@ -7,7 +7,7 @@ $colors = ['#0b2a5b', '#c8102e', '#1d4e9e'];
 <section class="section container grid-3">
     <?php foreach ($items as $i => $n): ?>
         <a href="<?= u('/news/' . $n['slug']) ?>" class="card card-link">
-            <div class="mb-2"><?= tile(null, $colors[$i % 3], 'h-36') ?></div>
+            <div class="mb-2"><?= tile(null, $colors[$i % 3], 'h-36', 'news-' . $n['slug']) ?></div>
             <p class="text-xs text-muted"><?= fmt_date($n['published_at']) ?></p>
             <h2 class="h3"><?= e($n['title']) ?></h2>
             <p class="text-sm text-muted mt-1"><?= e($n['excerpt']) ?></p>

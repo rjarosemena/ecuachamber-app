@@ -15,7 +15,7 @@
         </ul>
     </div>
     <aside class="stack">
-        <?= tile('Board of directors', '#0b2a5b', 'h-56') ?>
+        <?= tile('Board of directors', '#0b2a5b', 'h-56', 'about') ?>
         <div class="card">
             <h3 class="h3">Visit us</h3>
             <p class="text-sm text-muted mt-1"><?= e(site('address')) ?><br><?= e(site('phone')) ?> · <?= e(site('hours')) ?></p>

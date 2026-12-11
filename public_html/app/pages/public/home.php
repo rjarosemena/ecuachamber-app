@@ -19,9 +19,9 @@ $activeMembers = (int)val("SELECT COUNT(*) FROM members WHERE status = 'active'"
             </div>
         </div>
         <div class="grid-2">
-            <div class="span-all"><?= tile('Networking night') ?></div>
-            <?= tile('Business awards', '#c8102e', '') ?>
-            <?= tile('Trade mission', '#1d4e9e', '') ?>
+            <div class="span-all"><?= tile('Networking night', '#0b2a5b', 'h-44', 'home-1') ?></div>
+            <?= tile('Business awards', '#c8102e', '', 'home-2') ?>
+            <?= tile('Trade mission', '#1d4e9e', '', 'home-3') ?>
         </div>
     </div>
 </section>

@@ -46,6 +46,8 @@ You need a GoDaddy **Web Hosting (cPanel)** plan. Windows/Plesk plans and the Go
 
 **Logo and favicon**: upload your logo to `assets/img/` named `logo.png` (or `logo.svg`, `logo.webp`, `logo.jpg`). It replaces the built-in emblem and name in the header, portal, admin and footer. Optional: `logo-light.png` (a white or light version for the dark navy footer) and `favicon.png` (a square icon for the browser tab, 512×512 px). A transparent PNG about 480 px wide and 88 px tall (shown at 44 px high) works best.
 
+**Front page and other pictures**: drop images in `assets/img/` with these names: `home-1.jpg` (large top picture on the home page), `home-2.jpg` and `home-3.jpg` (the two smaller ones), `about.jpg`, `event-<slug>.jpg` for an event and `news-<slug>.jpg` for an article (the slug is the end of the page's address). Without a file the page shows the navy/gold placeholder. See `assets/img/README.txt` for sizes. Gallery photos are uploaded in Admin > Gallery instead.
+
 **Backups**: the data lives in the MySQL database plus any photos in `uploads/`. cPanel > **Backup** can download both. Keep a copy of `app/config.php` somewhere safe.
 
 **Updating** to a newer version of the code: upload and overwrite the files, but keep your `app/config.php` and `uploads/` folder.

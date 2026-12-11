@@ -198,9 +198,17 @@ function badge(string $status): string
     return '<span class="badge ' . $cls . '">' . e($s) . '</span>';
 }
 
-/** Decorative placeholder where real photos will go. */
-function tile(?string $label = null, string $color = '#0b2a5b', string $cls = 'h-44'): string
+/**
+ * Picture box. Shows assets/img/<$image>.jpg (or .png/.webp) when that file exists,
+ * otherwise a decorative navy/gold placeholder.
+ */
+function tile(?string $label = null, string $color = '#0b2a5b', string $cls = 'h-44', ?string $image = null): string
 {
+    $src = $image ? brand_file([$image], ['jpg', 'jpeg', 'webp', 'png']) : null;
+    if ($src) {
+        return '<div class="tile tile-photo ' . e($cls) . '" style="background-image:url(\'' . e($src) . '\')" role="img" aria-label="' . e($label ?? '') . '">'
+            . ($label === null ? '' : '<span>' . e($label) . '</span>') . '</div>';
+    }
     return '<div class="tile ' . e($cls) . '" style="--c:' . e($color) . '"><svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">'
         . '<path d="M0 45 L20 30 L35 40 L55 18 L75 35 L100 22 L100 60 L0 60Z" fill="#fff"/></svg>'
         . ($label === null ? '' : '<span>' . e($label) . '</span>') . '</div>';

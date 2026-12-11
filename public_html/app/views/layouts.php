@@ -2,9 +2,9 @@
 /** Page chrome: public site, member portal and admin. */
 
 /** First file found in assets/img/ for the given base names (logo.svg, logo.png, ...), or null. */
-function brand_file(array $names): ?string
+function brand_file(array $names, array $exts = ['svg', 'png', 'webp', 'jpg', 'jpeg']): ?string
 {
-    foreach ($names as $n) foreach (['svg', 'png', 'webp', 'jpg', 'jpeg'] as $ext) {
+    foreach ($names as $n) foreach ($exts as $ext) {
         $f = PUBLIC_DIR . "/assets/img/$n.$ext";
         if (is_file($f)) return u("/assets/img/$n.$ext") . '?v=' . filemtime($f);
     }

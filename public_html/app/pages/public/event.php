@@ -44,7 +44,7 @@ $returnTo = urlencode('/events/' . $ev['slug']);
         <a href="<?= u('/events') ?>" class="text-sm">← All events</a>
         <h1 class="title mt-2"><?= e($ev['title']) ?></h1>
         <p class="text-muted mt-1"><?= fmt_when($ev['starts_at']) ?> · <?= e($ev['location']) ?></p>
-        <div class="mt-3 mb-3"><?= tile($ev['title'], '#0b2a5b', 'h-56') ?></div>
+        <div class="mt-3 mb-3"><?= tile($ev['title'], '#0b2a5b', 'h-56', 'event-' . $ev['slug']) ?></div>
         <div class="prose"><?= paragraphs($ev['description']) ?></div>
     </div>
     <aside>
