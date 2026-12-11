@@ -44,6 +44,8 @@ You need a GoDaddy **Web Hosting (cPanel)** plan. Windows/Plesk plans and the Go
    (Replace the user name, and the folder if you installed in a subfolder.) Without the cron job the app still runs the renewal job the first time someone opens the portal or admin each day, so this is a safety net.
 9. **Before launch:** if you installed with demo data, start over clean: in phpMyAdmin select the database, check all tables and choose **Drop**, delete `app/config.php`, and visit `/install` again with demo data unticked. The admin dashboard lists anything still left to do.
 
+**Logo and favicon**: upload your logo to `assets/img/` named `logo.png` (or `logo.svg`, `logo.webp`, `logo.jpg`). It replaces the built-in emblem and name in the header, portal, admin and footer. Optional: `logo-light.png` (a white or light version for the dark navy footer) and `favicon.png` (a square icon for the browser tab, 512×512 px). A transparent PNG about 480 px wide and 88 px tall (shown at 44 px high) works best.
+
 **Backups**: the data lives in the MySQL database plus any photos in `uploads/`. cPanel > **Backup** can download both. Keep a copy of `app/config.php` somewhere safe.
 
 **Updating** to a newer version of the code: upload and overwrite the files, but keep your `app/config.php` and `uploads/` folder.

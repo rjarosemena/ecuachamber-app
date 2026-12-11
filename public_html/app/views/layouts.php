@@ -1,8 +1,24 @@
 <?php
 /** Page chrome: public site, member portal and admin. */
 
+/** First file found in assets/img/ for the given base names (logo.svg, logo.png, ...), or null. */
+function brand_file(array $names): ?string
+{
+    foreach ($names as $n) foreach (['svg', 'png', 'webp', 'jpg', 'jpeg'] as $ext) {
+        $f = PUBLIC_DIR . "/assets/img/$n.$ext";
+        if (is_file($f)) return u("/assets/img/$n.$ext") . '?v=' . filemtime($f);
+    }
+    return null;
+}
+
+/**
+ * The chamber's logo. To use your own, upload assets/img/logo.png (or .svg/.webp/.jpg).
+ * Optional: assets/img/logo-light.png for the dark footer.
+ */
 function logo(bool $light = false): string
 {
+    $img = brand_file($light ? ['logo-light', 'logo'] : ['logo']);
+    if ($img) return '<a href="' . u('/') . '" class="logo logo-custom' . ($light ? ' light' : '') . '"><img src="' . e($img) . '" alt="' . e(site('name')) . '"></a>';
     return '<a href="' . u('/') . '" class="logo' . ($light ? ' light' : '') . '">
     <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
         <circle cx="20" cy="20" r="19" fill="#0b2a5b" />
@@ -20,7 +36,7 @@ function head_tags(string $title): string
     $css = u('/assets/css/site.css') . '?v=' . @filemtime(PUBLIC_DIR . '/assets/css/site.css');
     return '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>' . e($title) . '</title>'
         . '<meta name="description" content="Connecting Ecuadorian and American businesses since ' . e(site('founded')) . ': networking, events, member benefits and a business directory.">'
-        . '<link rel="icon" href="' . u('/favicon.ico') . '"><link rel="stylesheet" href="' . e($css) . '">';
+        . '<link rel="icon" href="' . e(brand_file(['favicon']) ?? u('/favicon.ico')) . '"><link rel="stylesheet" href="' . e($css) . '">';
 }
 
 function logout_form(): string
