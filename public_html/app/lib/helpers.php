@@ -191,7 +191,7 @@ function badge(string $status): string
         'active', 'paid', 'confirmed', 'sent', 'open' => 'badge-green',
         'pending', 'draft' => 'badge-amber',
         'expired', 'failed' => 'badge-red',
-        'need' => 'badge-blue',
+        'need', 'approved' => 'badge-blue',
         'offer' => 'badge-gold',
         default => '',
     };

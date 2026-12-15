@@ -238,12 +238,21 @@ CREATE TABLE IF NOT EXISTS campaigns (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(190) NOT NULL,
   subject VARCHAR(255) NOT NULL,
-  body TEXT NOT NULL,                 -- plain text: blank line = paragraph, **bold**, {{firstName}} {{company}}
+  body MEDIUMTEXT NOT NULL,           -- plain text with light markup (see render_email), {{firstName}} {{company}}
   segment_id INT UNSIGNED NULL,       -- NULL = all subscribed contacts
-  status ENUM('draft','sent') NOT NULL DEFAULT 'draft',
+  status ENUM('draft','approved','sent') NOT NULL DEFAULT 'draft',  -- 'approved' = newsletter waiting for its send time
+  kind VARCHAR(20) NOT NULL DEFAULT 'campaign',  -- campaign | newsletter
+  period CHAR(7) NULL,                -- newsletters: '2027-01'
+  origin VARCHAR(20) NOT NULL DEFAULT 'manual',  -- manual | auto | api | import
+  review_notes TEXT NULL,             -- sources and notes for the reviewer (never emailed)
+  scheduled_at DATETIME NULL,
+  approved_by INT UNSIGNED NULL,
+  approved_at DATETIME NULL,
   sent_at DATETIME NULL,
   recipient_count INT NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL,
+  updated_at DATETIME NULL,
+  UNIQUE KEY newsletter_period (kind, period),
   FOREIGN KEY (segment_id) REFERENCES segments(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

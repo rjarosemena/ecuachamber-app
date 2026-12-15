@@ -26,7 +26,7 @@ return [
         'email'      => 'info@ecuachamber.example',
         'hours'      => 'Monday to Friday, 9am to 5pm',
         // Public address of the site, no trailing slash. Used in email links and payment redirects.
-        // Include the folder if the app lives in one, e.g. https://ecuachamber.us/app
+        // Include the folder if the app lives in one, e.g. https://ecuachamber.org/app
         'base_url'   => 'https://www.example.com',
         'timezone'   => 'America/New_York',
     ],

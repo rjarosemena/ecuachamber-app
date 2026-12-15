@@ -15,6 +15,33 @@ function is_installed(): bool
     catch (Throwable $ex) { return false; }
 }
 
+/**
+ * Upgrades the tables of an existing install to this version. Runs automatically on the first page view
+ * after new files are uploaded (cheap check: the schema_version setting), so no phpMyAdmin step is needed.
+ */
+const SCHEMA_VERSION = 2;
+
+function migrate_schema(): void
+{
+    if ((int)setting('schema_version', '1') >= SCHEMA_VERSION) return;
+    // v2: monthly newsletters on the campaigns table.
+    $cols = array_column(rows('SHOW COLUMNS FROM campaigns'), 'Field');
+    $add = [
+        'kind' => "VARCHAR(20) NOT NULL DEFAULT 'campaign' AFTER status",
+        'period' => 'CHAR(7) NULL AFTER kind',
+        'origin' => "VARCHAR(20) NOT NULL DEFAULT 'manual' AFTER period",
+        'review_notes' => 'TEXT NULL AFTER origin',
+        'scheduled_at' => 'DATETIME NULL AFTER review_notes',
+        'approved_by' => 'INT UNSIGNED NULL AFTER scheduled_at',
+        'approved_at' => 'DATETIME NULL AFTER approved_by',
+        'updated_at' => 'DATETIME NULL AFTER created_at',
+    ];
+    db()->exec("ALTER TABLE campaigns MODIFY status ENUM('draft','approved','sent') NOT NULL DEFAULT 'draft', MODIFY body MEDIUMTEXT NOT NULL");
+    foreach ($add as $col => $def) if (!in_array($col, $cols, true)) db()->exec("ALTER TABLE campaigns ADD COLUMN `$col` $def");
+    if (!row("SHOW INDEX FROM campaigns WHERE Key_name = 'newsletter_period'")) db()->exec('ALTER TABLE campaigns ADD UNIQUE KEY newsletter_period (kind, period)');
+    set_setting('schema_version', (string)SCHEMA_VERSION);
+}
+
 function run_schema(): void
 {
     $sql = file_get_contents(APP_DIR . '/sql/schema.sql');
@@ -50,6 +77,7 @@ function seed_data(bool $demo): void
     // The demo admin must choose a new password at first login.
     create_user(DEMO_ADMIN_EMAIL, 'Chamber Admin', DEMO_ADMIN_PASSWORD, 'admin', true);
     set_setting('renewals_last_run', $now);
+    set_setting('schema_version', (string)SCHEMA_VERSION);
     if (!$demo) return;
 
     create_user('staff@ecuachamber.example', 'Office Staff', DEMO_ADMIN_PASSWORD, 'staff', true);

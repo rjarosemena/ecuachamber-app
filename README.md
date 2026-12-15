@@ -37,11 +37,11 @@ You need a GoDaddy **Web Hosting (cPanel)** plan. Windows/Plesk plans and the Go
 5. **Log in and secure the admin.** Log in at `/login` with `admin@ecuachamber.example` / `ChangeMe123!`. You'll be made to choose a new password before anything else. Then, on the same Profile page, change the email to your real address (or create your own admin under Admin > Staff & roles and remove the demo one).
 6. **Fill in the chamber's details** in `app/config.php` (File Manager > right-click > Edit): name, address, phone, email, office hours. See [Settings](#settings) for payments and email.
 7. **Turn on HTTPS.** GoDaddy cPanel plans include a free SSL certificate (cPanel > **SSL/TLS Status** > Run AutoSSL). Once `https://` works, uncomment the two "force HTTPS" lines at the top of `.htaccess`, and make sure `base_url` in `app/config.php` starts with `https://`.
-8. **Schedule the daily renewal job.** cPanel > **Cron Jobs** > Add New Cron Job, "Once Per Day", command:
+8. **Schedule the cron job** (renewal reminders and monthly newsletters). cPanel > **Cron Jobs** > Add New Cron Job, "Once Per Hour" (`0 * * * *`), command:
    ```
-   /usr/local/bin/php /home/YOUR_CPANEL_USER/public_html/app/cron.php
+   /usr/local/bin/php /home/YOUR_CPANEL_USER/public_html/app/cron.php >/dev/null 2>&1
    ```
-   (Replace the user name, and the folder if you installed in a subfolder.) Without the cron job the app still runs the renewal job the first time someone opens the portal or admin each day, so this is a safety net.
+   (Replace the user name, and the folder if you installed in a subfolder.) Renewals run at most once a day; newsletters an admin approved are sent at their scheduled time. Without the cron job the renewal job still runs the first time someone opens the portal or admin each day, but approved newsletters wait for the cron job (or "Send now").
 9. **Before launch:** if you installed with demo data, start over clean: in phpMyAdmin select the database, check all tables and choose **Drop**, delete `app/config.php`, and visit `/install` again with demo data unticked. The admin dashboard lists anything still left to do.
 
 **Logo and favicon**: upload your logo to `assets/img/` named `logo.png` (or `logo.svg`, `logo.webp`, `logo.jpg`). It replaces the built-in emblem and name in the header, portal, admin and footer. Optional: `logo-light.png` (a white or light version for the dark navy footer) and `favicon.png` (a square icon for the browser tab, 512×512 px). A transparent PNG about 480 px wide and 88 px tall (shown at 44 px high) works best.
@@ -50,7 +50,29 @@ You need a GoDaddy **Web Hosting (cPanel)** plan. Windows/Plesk plans and the Go
 
 **Backups**: the data lives in the MySQL database plus any photos in `uploads/`. cPanel > **Backup** can download both. Keep a copy of `app/config.php` somewhere safe.
 
-**Updating** to a newer version of the code: upload and overwrite the files, but keep your `app/config.php` and `uploads/` folder.
+**Updating** to a newer version of the code: upload and overwrite the files, but keep your `app/config.php` and `uploads/` folder. Database changes are applied automatically on the next page view (the `schema_version` setting tracks them), so no phpMyAdmin step is needed.
+
+## Monthly newsletters
+
+Admin > Mailing CRM > **Newsletters**. One newsletter per month (`campaigns.kind = 'newsletter'`, `period = 'YYYY-MM'`):
+
+1. **A draft arrives**, in one of three ways: uploaded through the API (below), imported from a `.json` file on the Newsletters page, or created by the app from a template on the "create day" (default the 3rd) if nothing arrived. Admins get an email.
+2. **Review**: staff can edit the draft; the reviewer notes and sources show above the editor and are never emailed. `{{new_members}}` (active, directory-listed members who joined the month before the newsletter's month) and `{{upcoming_events}}` (published events in the next 60 days) are filled in from the database in the preview and when sending, so member data is never typed by hand.
+3. **Approve** (admins only) with a send date and time. The cron job sends it after that time. Unapprove to go back to draft. A draft newsletter can never be sent.
+
+Upload API (the key is made in Newsletters > "Upload key for Claude"; only its hash is stored, and it can only create or replace a **draft**):
+
+```
+POST /api/newsletters
+Authorization: Bearer ecnl_...        (or X-Api-Key: ecnl_...)
+Content-Type: application/json
+
+{"period": "2027-01", "subject": "...", "body": "...", "notes": "for the reviewer", "sources": [{"title": "...", "url": "https://..."}]}
+```
+
+201 created / 200 replaced (an existing draft for that month) / 409 if that month is already approved or sent / 401 bad key. `GET /api/newsletters?period=2027-01` returns that month's status. The `.json` import file uses the same fields.
+
+Email body markup (campaigns and newsletters): blank line = paragraph, `**bold**`, `_italic_`, `## Heading`, `### Subheading`, lines starting `- ` = list, `[text](https://link)`, `---` = divider, plus `{{firstName}}` and `{{company}}`.
 
 ## Settings
 
@@ -61,7 +83,7 @@ All settings live in `app/config.php` (created by the installer from [`app/confi
 | `payments.provider` | `mock`, `stripe` | `mock` is a built-in test checkout: no money moves. For Stripe set `stripe_secret_key` and `stripe_webhook_secret`, and in the Stripe dashboard add a webhook to `https://yourdomain.com/api/webhooks/stripe` for the `checkout.session.completed` event. |
 | `email.provider` | `mock`, `mail`, `resend` | `mock` only records messages in Admin > Email log. `mail` uses the hosting's built-in mail (works on GoDaddy; set `from` to an address on your domain, created in cPanel > Email Accounts). `resend` uses the [Resend](https://resend.com) API with `resend_api_key` (better delivery and better for campaigns to large lists). Every email is logged either way. |
 | `integrations.vendor_sso_secret` | string | Signs the `ec_token` (HS256 JWT, 5 minutes) passed to "token" vendor apps. Share it with the vendor. |
-| `integrations.cron_secret` | string | Lets an outside scheduler run renewals: `GET /api/cron/renewals?key=<secret>`. |
+| `integrations.cron_secret` | string | Lets an outside scheduler run the jobs: `GET /api/cron/renewals?key=<secret>` (renewals only) or `GET /api/cron/daily?key=<secret>` (renewals and newsletters). |
 | `site.base_url` | URL | Used for links inside emails and payment redirects. Include the subfolder if there is one. |
 | `site.timezone` | IANA zone | Dates are stored in UTC and shown in this zone (default `America/New_York`). |
 | `debug` | `true`/`false` | Shows error details in the browser. Keep `false` on the live site. |
@@ -116,8 +138,8 @@ public_html/            <- upload the contents of this folder
   app/                  not web-accessible
     bootstrap.php       config, session, routes
     config.sample.php   settings template (the installer writes config.php)
-    cron.php            daily renewal job for cPanel Cron Jobs
-    lib/                database, auth, helpers, email/payments/billing/CRM, installer and demo data
+    cron.php            hourly cron job: renewals + monthly newsletters
+    lib/                database, auth, helpers, email/payments/billing/CRM, newsletters, installer and demo data
     pages/              one file per page: public/, account/, portal/, admin/, api/
     views/layouts.php   page chrome for the site, portal and admin
     sql/schema.sql      MySQL schema (also importable in phpMyAdmin)
