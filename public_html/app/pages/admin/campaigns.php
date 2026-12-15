@@ -7,10 +7,11 @@ if (is_post()) {
     $id = insert('campaigns', ['name' => p('name'), 'subject' => p('subject'), 'body' => $_POST['body'], 'segment_id' => $segId ?: null, 'status' => 'draft', 'created_at' => now_utc()]);
     redirect("/admin/crm/campaigns/$id");
 }
-$campaigns = rows('SELECT c.*, s.name AS segment_name FROM campaigns c LEFT JOIN segments s ON s.id = c.segment_id ORDER BY c.created_at DESC, c.id DESC');
+$campaigns = rows('SELECT c.*, s.name AS segment_name FROM campaigns c LEFT JOIN segments s ON s.id = c.segment_id WHERE c.kind = ? ORDER BY c.created_at DESC, c.id DESC', ['campaign']);
 $segments = rows('SELECT * FROM segments ORDER BY name');
 ?>
 <h1 class="h2">Campaigns</h1>
+<p class="text-sm text-muted">One-off emails. Monthly newsletters, which need an admin's approval, are under <a href="<?= u('/admin/crm/newsletters') ?>">Newsletters</a>.</p>
 <div class="card flush">
     <table class="table">
         <thead><tr><th>Campaign</th><th>Audience</th><th>Status</th><th>Sent</th><th>Recipients</th></tr></thead>

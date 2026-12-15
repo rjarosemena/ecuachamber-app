@@ -25,6 +25,7 @@ require APP_DIR . '/lib/helpers.php';
 require APP_DIR . '/lib/db.php';
 require APP_DIR . '/lib/auth.php';
 require APP_DIR . '/lib/services.php';
+require APP_DIR . '/lib/newsletters.php';
 require APP_DIR . '/lib/install.php';
 require APP_DIR . '/views/layouts.php';
 
@@ -104,6 +105,9 @@ const ROUTES = [
     // Integrations
     'api/webhooks/stripe' => 'api/stripe',
     'api/cron/renewals' => 'api/cron',
+    'api/cron/daily' => 'api/cron',
+    'api/newsletters' => 'api/newsletters',
+    'admin/crm/newsletters' => 'admin/newsletters',
     // Setup
     'install' => 'install',
 ];
@@ -114,13 +118,18 @@ foreach (ROUTES as $pattern => $target) {
 }
 define('ROUTE', $path);
 
-if ($page !== 'api/stripe' && $page !== 'api/cron') start_session();
+$isApi = in_array($page, ['api/stripe', 'api/cron', 'api/newsletters'], true);
+if (!$isApi) start_session();
 
 // Send everything to the installer until the database is set up.
-if ($page !== 'install' && (!CONFIGURED || !is_installed())) redirect('/install');
+if ($page !== 'install' && (!CONFIGURED || !is_installed())) {
+    if ($isApi) { http_response_code(503); header('Content-Type: application/json'); exit('{"error":"Not installed"}'); }
+    redirect('/install');
+}
+if ($page !== 'install') migrate_schema();
 
 if ($page === null) not_found();
-if (is_post() && $page !== 'api/stripe') csrf_check();
+if (is_post() && !$isApi) csrf_check();
 if (str_starts_with($page, 'portal/') || str_starts_with($page, 'admin/')) maybe_run_daily_jobs();
 
 dispatch($page, $params);

@@ -140,7 +140,7 @@ function render_app_layout(string $layout, string $title, string $content, ?arra
             ['Overview', ['/admin' => 'Dashboard']],
             ['Membership', ['/admin/members' => 'Members', '/admin/renewals' => 'Renewals', '/admin/payments' => 'Payments', '/admin/tiers' => 'Tiers']],
             ['Engagement', ['/admin/events' => 'Events', '/admin/board' => 'Needs & offers', '/admin/benefits' => 'Benefits', '/admin/apps' => 'Vendor apps']],
-            ['Mailing CRM', ['/admin/crm/contacts' => 'Contacts', '/admin/crm/segments' => 'Segments', '/admin/crm/campaigns' => 'Campaigns', '/admin/emails' => 'Email log']],
+            ['Mailing CRM', ['/admin/crm/contacts' => 'Contacts', '/admin/crm/segments' => 'Segments', '/admin/crm/campaigns' => 'Campaigns', '/admin/crm/newsletters' => 'Newsletters', '/admin/emails' => 'Email log']],
             ['Website', ['/admin/news' => 'News', '/admin/gallery' => 'Gallery', '/admin/messages' => 'Contact inbox']],
             ['Settings', ['/admin/staff' => 'Staff & roles']],
         ];

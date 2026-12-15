@@ -45,20 +45,54 @@ function resend_send(string $to, string $subject, string $html): string
     return (string)$body['id'];
 }
 
-/** Wraps plain text (blank line = paragraph, **bold**) in the chamber's email template. */
+/**
+ * Wraps plain text in the chamber's email template. Markup (all optional):
+ *   blank line = new paragraph, **bold**, _italic_, [link text](https://...),
+ *   "## Heading" / "### Subheading" on their own line, lines starting "- " = bullet list, "---" = divider.
+ */
 function render_email(string $body, ?string $unsubscribeUrl = null): string
 {
-    $paras = '';
-    foreach (preg_split("/\n{2,}/", e(str_replace("\r", '', $body))) as $p) {
-        $p = preg_replace('/\*\*(.+?)\*\*/s', '<strong>$1</strong>', $p);
-        $paras .= '<p style="margin:0 0 14px">' . str_replace("\n", '<br>', $p) . '</p>';
-    }
+    $html = email_markup($body);
     $footer = $unsubscribeUrl === null ? '' :
         '<p style="font-size:12px;color:#6b7280">You receive this because you are on the ' . e(site('short_name')) . ' mailing list. <a href="' . e($unsubscribeUrl) . '">Unsubscribe</a>.</p>';
     return '<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #e5e7eb">'
         . '<div style="background:#0b2a5b;color:#fff;padding:16px 24px;border-bottom:4px solid #f2b705"><strong>' . e(site('name')) . '</strong></div>'
-        . '<div style="padding:24px;color:#111827;line-height:1.5">' . $paras . '</div>'
+        . '<div style="padding:24px;color:#111827;line-height:1.5">' . $html . '</div>'
         . '<div style="padding:0 24px 16px">' . $footer . '<p style="font-size:12px;color:#6b7280">' . e(site('address')) . '</p></div></div>';
+}
+
+/** Escapes the text, then turns the small markup above into inline-styled HTML. */
+function email_markup(string $body): string
+{
+    $inline = function (string $s): string {
+        $s = preg_replace('/\*\*(.+?)\*\*/s', '<strong>$1</strong>', $s);
+        $s = preg_replace('/(?<![\w\/])_(\S(?:.*?\S)?)_(?![\w])/s', '<em>$1</em>', $s);
+        return preg_replace('/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/', '<a href="$2" style="color:#0b2a5b">$1</a>', $s);
+    };
+    $out = '';
+    foreach (preg_split("/\n{2,}/", e(str_replace("\r", '', trim($body)))) as $block) {
+        $block = trim($block, "\n");
+        if (trim($block) === '') continue;
+        $ls = explode("\n", $block);
+        $first = trim($ls[0]);
+        if ($first === '---') { $out .= '<hr style="border:0;border-top:1px solid #e5e7eb;margin:20px 0">'; continue; }
+        if (preg_match('/^(#{2,3})\s+(.+)$/', $first, $m)) {
+            $out .= $m[1] === '##'
+                ? '<h2 style="font-size:18px;color:#0b2a5b;margin:22px 0 10px;border-bottom:2px solid #f2b705;padding-bottom:4px">' . $inline($m[2]) . '</h2>'
+                : '<h3 style="font-size:15px;color:#0b2a5b;margin:16px 0 6px">' . $inline($m[2]) . '</h3>';
+            array_shift($ls);
+            if (!$ls) continue;
+            $block = implode("\n", $ls);
+        }
+        if (count(array_filter($ls, fn($l) => preg_match('/^\s*[-*]\s+/', $l))) === count($ls)) {
+            $out .= '<ul style="margin:0 0 14px;padding-left:20px">';
+            foreach ($ls as $l) $out .= '<li style="margin:0 0 6px">' . $inline(preg_replace('/^\s*[-*]\s+/', '', $l)) . '</li>';
+            $out .= '</ul>';
+            continue;
+        }
+        $out .= '<p style="margin:0 0 14px">' . str_replace("\n", '<br>', $inline($block)) . '</p>';
+    }
+    return $out;
 }
 
 /** Small cURL helper for JSON APIs. Returns [httpCode, decodedBody]. */
@@ -216,6 +250,13 @@ function maybe_run_daily_jobs(): void
     } catch (Throwable $ex) {
         error_log('Renewal job failed: ' . $ex->getMessage());
     }
+    try {
+        // Only creates the month's draft here; approved newsletters are sent by the cron job.
+        $last = setting('newsletter_check_last_run');
+        if (!$last || strtotime($last . ' UTC') < time() - 3600) { set_setting('newsletter_check_last_run', now_utc()); run_newsletter_job(false); }
+    } catch (Throwable $ex) {
+        error_log('Newsletter job failed: ' . $ex->getMessage());
+    }
 }
 
 // =====================================================================
@@ -277,14 +318,18 @@ function crm_send_campaign(int $campaignId): int
     $c = row('SELECT * FROM campaigns WHERE id = ?', [$campaignId]);
     if (!$c) throw new RuntimeException('Campaign not found.');
     if ($c['status'] === 'sent') throw new RuntimeException('This campaign was already sent.');
-    // Claim the campaign first so a double click can't send it twice.
-    if (q("UPDATE campaigns SET status = 'sent', sent_at = ? WHERE id = ? AND status = 'draft'", [now_utc(), $campaignId])->rowCount() === 0)
+    // Newsletters go out only after an admin approved them; other campaigns are sent straight from their draft.
+    $from = $c['kind'] === 'newsletter' ? 'approved' : 'draft';
+    if ($c['status'] !== $from) throw new RuntimeException('This newsletter must be approved by an admin before it can be sent.');
+    // Claim the campaign first so a double click (or two cron runs) can't send it twice.
+    if (q("UPDATE campaigns SET status = 'sent', sent_at = ? WHERE id = ? AND status = ?", [now_utc(), $campaignId, $from])->rowCount() === 0)
         throw new RuntimeException('This campaign was already sent.');
     @set_time_limit(0);
     $segment = $c['segment_id'] ? row('SELECT * FROM segments WHERE id = ?', [$c['segment_id']]) : null;
     $sent = 0;
+    $body = nl_expand($c['body'], $c['period']);
     foreach (crm_resolve(segment_rules($segment)) as $contact) {
-        $html = render_email(crm_personalize($c['body'], $contact), abs_url('/unsubscribe/' . $contact['unsubscribe_token']));
+        $html = render_email(crm_personalize($body, $contact), abs_url('/unsubscribe/' . $contact['unsubscribe_token']));
         [$ok, $ref] = send_email($contact['email'], $c['subject'], $html);
         insert('campaign_sends', ['campaign_id' => $campaignId, 'contact_id' => $contact['id'], 'success' => $ok ? 1 : 0, 'provider_ref' => $ref, 'created_at' => now_utc()]);
         if ($ok) $sent++;
