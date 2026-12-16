@@ -48,7 +48,8 @@ function resend_send(string $to, string $subject, string $html): string
 /**
  * Wraps plain text in the chamber's email template. Markup (all optional):
  *   blank line = new paragraph, **bold**, _italic_, [link text](https://...),
- *   "## Heading" / "### Subheading" on their own line, lines starting "- " = bullet list, "---" = divider.
+ *   "## Heading" / "### Subheading" on their own line, lines starting "- " = bullet list, "---" = divider,
+ *   ![description](/assets/img/picture.jpg or https://...) alone in a paragraph = full-width picture.
  */
 function render_email(string $body, ?string $unsubscribeUrl = null): string
 {
@@ -76,6 +77,11 @@ function email_markup(string $body): string
         $ls = explode("\n", $block);
         $first = trim($ls[0]);
         if ($first === '---') { $out .= '<hr style="border:0;border-top:1px solid #e5e7eb;margin:20px 0">'; continue; }
+        if (count($ls) === 1 && preg_match('/^!\[([^\]\n]*)\]\(((?:https?:\/\/|\/)[^\s)]+)\)$/', $first, $m)) {
+            $src = str_starts_with($m[2], '/') ? e(abs_url(html_entity_decode($m[2], ENT_QUOTES))) : $m[2];
+            $out .= '<p style="margin:0 0 16px"><img src="' . $src . '" alt="' . $m[1] . '" width="552" style="display:block;width:100%;max-width:552px;height:auto;border:0;border-radius:6px"></p>';
+            continue;
+        }
         if (preg_match('/^(#{2,3})\s+(.+)$/', $first, $m)) {
             $out .= $m[1] === '##'
                 ? '<h2 style="font-size:18px;color:#0b2a5b;margin:22px 0 10px;border-bottom:2px solid #f2b705;padding-bottom:4px">' . $inline($m[2]) . '</h2>'
@@ -319,7 +325,7 @@ function crm_send_campaign(int $campaignId): int
     if (!$c) throw new RuntimeException('Campaign not found.');
     if ($c['status'] === 'sent') throw new RuntimeException('This campaign was already sent.');
     // Newsletters go out only after an admin approved them; other campaigns are sent straight from their draft.
-    $from = $c['kind'] === 'newsletter' ? 'approved' : 'draft';
+    $from = in_array($c['kind'], ['newsletter', 'special'], true) ? 'approved' : 'draft';
     if ($c['status'] !== $from) throw new RuntimeException('This newsletter must be approved by an admin before it can be sent.');
     // Claim the campaign first so a double click (or two cron runs) can't send it twice.
     if (q("UPDATE campaigns SET status = 'sent', sent_at = ? WHERE id = ? AND status = ?", [now_utc(), $campaignId, $from])->rowCount() === 0)

@@ -12,6 +12,9 @@
  * Merge blocks filled from the app's own data when the newsletter is previewed or sent:
  *   {{new_members}}      members who joined during the month before the newsletter's period
  *   {{upcoming_events}}  published events in the next 60 days
+ *
+ * Besides the monthly issue, each month can have one special edition (kind 'special', e.g. a holiday
+ * greeting). It follows the same draft -> admin approval -> scheduled send path.
  */
 
 const NEWSLETTER_DEFAULTS = [
@@ -111,17 +114,21 @@ function nl_template(string $period): string
         . "Hi {{firstName}}, welcome to the " . nl_period_label($period, 'en') . " newsletter of the " . site('name') . ".";
 }
 
-function nl_find(string $period): ?array
+const NL_KINDS = ['newsletter', 'special'];
+
+/** The month's regular newsletter, or (kind 'special') its special edition, e.g. a holiday greeting. */
+function nl_find(string $period, string $kind = 'newsletter'): ?array
 {
-    return row("SELECT * FROM campaigns WHERE kind = 'newsletter' AND period = ?", [$period]);
+    return row('SELECT * FROM campaigns WHERE kind = ? AND period = ?', [$kind, $period]);
 }
 
 /**
  * Creates or replaces the draft for a period. Returns [campaignId, 'created'|'replaced'].
  * Throws RuntimeException if that period's newsletter was already approved or sent.
  */
-function nl_save_draft(string $period, string $subject, string $body, string $origin, string $notes = ''): array
+function nl_save_draft(string $period, string $subject, string $body, string $origin, string $notes = '', string $kind = 'newsletter', ?string $name = null): array
 {
+    if (!in_array($kind, NL_KINDS, true)) throw new RuntimeException('edition must be "monthly" or "special".');
     if (!nl_valid_period($period)) throw new RuntimeException('period must look like 2027-01.');
     $subject = trim($subject); $body = str_replace("\r", '', trim($body));
     if ($subject === '' || $body === '') throw new RuntimeException('subject and body are required.');
@@ -129,15 +136,17 @@ function nl_save_draft(string $period, string $subject, string $body, string $or
     if (strlen($body) > 200000) throw new RuntimeException('body is too long.');
     $segId = (int)nl_setting('newsletter_segment_id');
     $segId = $segId && val('SELECT id FROM segments WHERE id = ?', [$segId]) ? $segId : null;
-    $existing = nl_find($period);
+    $existing = nl_find($period, $kind);
+    $label = $kind === 'special' ? 'special edition' : 'newsletter';
+    $name = trim((string)$name) !== '' ? mb_substr(trim($name), 0, 180) : ($kind === 'special' ? 'Special edition ' : 'Newsletter ') . nl_period_label($period, 'en');
     if ($existing) {
-        if ($existing['status'] !== 'draft') throw new RuntimeException("The $period newsletter is already {$existing['status']}. Unapprove it in Admin first to replace it.");
-        update('campaigns', (int)$existing['id'], ['subject' => $subject, 'body' => $body, 'origin' => $origin, 'review_notes' => $notes, 'updated_at' => now_utc()]);
+        if ($existing['status'] !== 'draft') throw new RuntimeException("The $period $label is already {$existing['status']}. Unapprove it in Admin first to replace it.");
+        update('campaigns', (int)$existing['id'], ['name' => $name, 'subject' => $subject, 'body' => $body, 'origin' => $origin, 'review_notes' => $notes, 'updated_at' => now_utc()]);
         nl_notify_admins((int)$existing['id'], true);
         return [(int)$existing['id'], 'replaced'];
     }
-    $id = insert('campaigns', ['name' => 'Newsletter ' . nl_period_label($period, 'en'), 'subject' => $subject, 'body' => $body, 'segment_id' => $segId,
-        'status' => 'draft', 'kind' => 'newsletter', 'period' => $period, 'origin' => $origin, 'review_notes' => $notes, 'created_at' => now_utc(), 'updated_at' => now_utc()]);
+    $id = insert('campaigns', ['name' => $name, 'subject' => $subject, 'body' => $body, 'segment_id' => $segId,
+        'status' => 'draft', 'kind' => $kind, 'period' => $period, 'origin' => $origin, 'review_notes' => $notes, 'created_at' => now_utc(), 'updated_at' => now_utc()]);
     nl_notify_admins($id, false);
     return [$id, 'created'];
 }
@@ -230,5 +239,7 @@ function nl_import(array $data, string $origin): array
     if (!empty($data['sources']) && is_array($data['sources'])) {
         $notes = trim($notes . "\n\nSources:\n" . implode("\n", array_map(fn($s) => is_array($s) ? trim(($s['title'] ?? '') . ' ' . ($s['url'] ?? '')) : (string)$s, $data['sources'])));
     }
-    return nl_save_draft($period, $subject, $body, $origin, mb_substr((string)$notes, 0, 20000));
+    $edition = strtolower(trim((string)($data['edition'] ?? 'monthly')));
+    if (!in_array($edition, ['monthly', 'special'], true)) throw new RuntimeException('edition must be "monthly" or "special".');
+    return nl_save_draft($period, $subject, $body, $origin, mb_substr((string)$notes, 0, 20000), $edition === 'special' ? 'special' : 'newsletter', isset($data['name']) ? (string)$data['name'] : null);
 }

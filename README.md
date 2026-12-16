@@ -70,9 +70,9 @@ Content-Type: application/json
 {"period": "2027-01", "subject": "...", "body": "...", "notes": "for the reviewer", "sources": [{"title": "...", "url": "https://..."}]}
 ```
 
-201 created / 200 replaced (an existing draft for that month) / 409 if that month is already approved or sent / 401 bad key. `GET /api/newsletters?period=2027-01` returns that month's status. The `.json` import file uses the same fields.
+201 created / 200 replaced (an existing draft for that month) / 409 if that month is already approved or sent / 401 bad key. `GET /api/newsletters?period=2027-01` returns that month's status. Add `"edition": "special"` (and optionally `"name"`) to upload one extra issue for the month, such as a holiday greeting; it goes through the same approval and scheduled send (`?edition=special` for its status). The `.json` import file uses the same fields.
 
-Email body markup (campaigns and newsletters): blank line = paragraph, `**bold**`, `_italic_`, `## Heading`, `### Subheading`, lines starting `- ` = list, `[text](https://link)`, `---` = divider, plus `{{firstName}}` and `{{company}}`.
+Email body markup (campaigns and newsletters): blank line = paragraph, `**bold**`, `_italic_`, `## Heading`, `### Subheading`, lines starting `- ` = list, `[text](https://link)`, `---` = divider, `![description](/assets/img/picture.jpg)` alone in a paragraph = full-width picture, plus `{{firstName}}` and `{{company}}`.
 
 ## Settings
 

@@ -4,7 +4,7 @@ $id = (int)$params[0];
 $c = row('SELECT * FROM campaigns WHERE id = ?', [$id]);
 if (!$c) not_found();
 $self = "/admin/crm/campaigns/$id";
-$isNl = $c['kind'] === 'newsletter';
+$isNl = in_array($c['kind'], ['newsletter', 'special'], true);
 $action = is_post() ? p('action') : '';
 
 if ($action === 'send') {

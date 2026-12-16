@@ -43,10 +43,10 @@ if (is_post()) {
     if ($action === 'revoke') { set_setting('newsletter_api_key_hash', ''); set_setting('newsletter_api_key_hint', ''); flash('Upload key turned off.'); redirect($self); }
 }
 
-$list = rows("SELECT c.*, s.name AS segment_name FROM campaigns c LEFT JOIN segments s ON s.id = c.segment_id WHERE c.kind = 'newsletter' ORDER BY c.period DESC");
+$list = rows("SELECT c.*, s.name AS segment_name FROM campaigns c LEFT JOIN segments s ON s.id = c.segment_id WHERE c.kind IN ('newsletter', 'special') ORDER BY c.period DESC, c.kind");
 $segments = rows('SELECT * FROM segments ORDER BY name');
 $cronLast = setting('newsletter_cron_last_run');
-$waiting = (int)val("SELECT COUNT(*) FROM campaigns WHERE kind = 'newsletter' AND status = 'approved'");
+$waiting = (int)val("SELECT COUNT(*) FROM campaigns WHERE kind IN ('newsletter', 'special') AND status = 'approved'");
 $hint = (string)setting('newsletter_api_key_hint', '');
 $period = nl_current_period();
 $originLabel = ['api' => 'Uploaded by Claude', 'import' => 'Imported file', 'auto' => 'Template (automatic)', 'manual' => 'Written in admin'];
@@ -74,7 +74,7 @@ $originLabel = ['api' => 'Uploaded by Claude', 'import' => 'Imported file', 'aut
         <tbody>
         <?php foreach ($list as $n): ?>
             <tr>
-                <td><a href="<?= u('/admin/crm/campaigns/' . $n['id']) ?>" class="bold"><?= e(nl_period_label($n['period'], 'en')) ?></a></td>
+                <td><a href="<?= u('/admin/crm/campaigns/' . $n['id']) ?>" class="bold"><?= e(nl_period_label($n['period'], 'en')) ?></a><?php if ($n['kind'] === 'special'): ?><div class="text-xs text-muted"><?= e($n['name']) ?></div><?php endif ?></td>
                 <td class="text-sm"><?= e($n['subject']) ?></td>
                 <td class="text-xs"><?= e($originLabel[$n['origin']] ?? $n['origin']) ?></td>
                 <td><?= $n['status'] === 'draft' ? '<span class="badge badge-amber">needs approval</span>' : badge($n['status']) ?></td>
