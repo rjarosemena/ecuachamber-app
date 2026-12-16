@@ -203,7 +203,8 @@ function extend_membership(int $memberId, ?int $tierId = null): void
     $changes = ['status' => 'active', 'joined_at' => $m['joined_at'] ?: $now, 'expires_at' => utc_plus('+1 year', $start), 'last_reminder_days' => null];
     if ($tierId) $changes['tier_id'] = $tierId;
     update('members', $memberId, $changes);
-    crm_upsert($m['email'], ['user_id' => (int)$m['user_id'], 'tags' => ['member'], 'source' => 'signup']);
+    crm_upsert($m['email'], ['user_id' => (int)$m['user_id'], 'source' => 'signup']);
+    crm_set_member_tag($m['email'], true);
 }
 
 function confirm_registration(int $registrationId): void
@@ -216,35 +217,143 @@ function confirm_registration(int $registrationId): void
         "Hi {$r['name']},\n\nYou're confirmed for **{$r['title']}** ($t ticket" . ($t > 1 ? 's' : '') . ").\n\nWhen: " . fmt_when($r['starts_at']) . "\nWhere: {$r['location']}\n\nSee you there!"));
 }
 
+/** Lapsed-member reminders: days after expiry, largest first. Only memberships that lapsed within the last year get them. */
+const LAPSED_REMINDER_DAYS = [90, 30];
+
 /**
- * Sends renewal reminders 30 and 7 days before expiry and marks lapsed memberships expired.
+ * Sends renewal reminders 30 and 7 days before expiry, marks lapsed memberships expired,
+ * and reminds lapsed members 30 and 90 days after expiry.
  * Runs from the cPanel cron job (app/cron.php), the cron URL, Admin > Renewals, or at most once a day on page views.
+ * last_reminder_days: 30 or 7 = reminder before expiry, 0 = expired notice, -30 or -90 = reminder after expiry.
  */
 function run_renewal_job(): array
 {
     $now = now_utc();
-    $reminded = 0; $expired = 0;
-    $renewUrl = abs_url('/portal/billing');
+    $reminded = 0; $expired = 0; $lapsed = 0;
+    $select = 'SELECT m.*, u.email, u.full_name, u.last_login_at FROM members m JOIN users u ON u.id = m.user_id WHERE ';
 
-    foreach (rows("SELECT m.*, u.email, u.full_name FROM members m JOIN users u ON u.id = m.user_id WHERE m.status = 'active' AND m.expires_at <= ?", [$now]) as $m) {
+    foreach (rows($select . "m.status = 'active' AND m.expires_at <= ?", [$now]) as $m) {
         update('members', (int)$m['id'], ['status' => 'expired', 'last_reminder_days' => 0]);
+        crm_set_member_tag($m['email'], false);
         send_email($m['email'], 'Your chamber membership has expired', render_email(
-            "Hi {$m['full_name']},\n\nYour membership expired on " . fmt_date($m['expires_at']) . ". Renew any time to restore access to member benefits, the directory and vendor apps:\n\n$renewUrl"));
+            "Hi {$m['full_name']},\n\nYour membership expired on " . fmt_date($m['expires_at']) . ". Renew any time to restore access to member benefits, the directory and vendor apps:\n\n" . renewal_link_text($m)));
         $expired++;
     }
-    foreach ([30, 7] as $days) {
-        $due = rows("SELECT m.*, u.email, u.full_name FROM members m JOIN users u ON u.id = m.user_id
-                     WHERE m.status = 'active' AND m.expires_at > ? AND m.expires_at <= ? AND (m.last_reminder_days IS NULL OR m.last_reminder_days > ?)",
+    // Closest deadline first, so a member who is already inside 7 days gets one reminder, not two in the same run.
+    foreach ([7, 30] as $days) {
+        $due = rows($select . "m.status = 'active' AND m.expires_at > ? AND m.expires_at <= ? AND (m.last_reminder_days IS NULL OR m.last_reminder_days > ?)",
             [$now, utc_plus("+$days days"), $days]);
         foreach ($due as $m) {
             update('members', (int)$m['id'], ['last_reminder_days' => $days]);
             send_email($m['email'], 'Your membership renews on ' . fmt_date($m['expires_at']), render_email(
-                "Hi {$m['full_name']},\n\nYour chamber membership expires on **" . fmt_date($m['expires_at']) . "**. Renew now to keep your benefits without interruption:\n\n$renewUrl"));
+                "Hi {$m['full_name']},\n\nYour chamber membership expires on **" . fmt_date($m['expires_at']) . "**. Renew now to keep your benefits without interruption:\n\n" . renewal_link_text($m)));
             $reminded++;
         }
     }
+    foreach (LAPSED_REMINDER_DAYS as $days) {
+        $due = rows($select . "m.status = 'expired' AND m.expires_at <= ? AND m.expires_at > ? AND (m.last_reminder_days IS NULL OR m.last_reminder_days > ?)",
+            [utc_plus("-$days days"), utc_plus('-1 year'), -$days]);
+        foreach ($due as $m) {
+            update('members', (int)$m['id'], ['last_reminder_days' => -$days]);
+            send_email($m['email'], 'We miss you at the chamber: renew your membership', render_email(
+                "Hi {$m['full_name']},\n\nYour chamber membership expired on " . fmt_date($m['expires_at']) . ". We'd love to have you back. Renewing restores your member benefits, your directory listing and access to vendor apps:\n\n"
+                . renewal_link_text($m) . "\n\nIf you've already renewed by check or another way, please reply to this email and we'll update your record."));
+            $lapsed++;
+        }
+    }
     set_setting('renewals_last_run', $now);
-    return ['reminded' => $reminded, 'expired' => $expired];
+    return ['reminded' => $reminded, 'expired' => $expired, 'lapsed' => $lapsed];
+}
+
+/**
+ * The renew link for an email. Members who never signed in (for example, ones added from imported contacts)
+ * also get a link to set their password first, valid 30 days, that then takes them to the renewal page.
+ */
+function renewal_link_text(array $m): string
+{
+    $renewUrl = abs_url('/portal/billing');
+    if (!empty($m['last_login_at'])) return $renewUrl;
+    $token = bin2hex(random_bytes(32));
+    insert('password_resets', ['user_id' => (int)$m['user_id'], 'token_hash' => hash('sha256', $token), 'expires_at' => utc_plus('+30 days')]);
+    return "Renew here: $renewUrl\n\nFirst time signing in to the member portal? Set your password here first (link valid 30 days):\n\n"
+        . abs_url('/reset?token=' . $token . '&return=' . urlencode('/portal/billing'));
+}
+
+/** Tags a contact "member" (active) or "lapsed-member" (expired), removing the other tag. */
+function crm_set_member_tag(string $email, bool $active): void
+{
+    $c = row('SELECT * FROM contacts WHERE email = ?', [strtolower(trim($email))]);
+    if (!$c) return;
+    $tags = array_values(array_diff(json_list($c['tags']), ['member', 'lapsed-member']));
+    $tags[] = $active ? 'member' : 'lapsed-member';
+    update('contacts', (int)$c['id'], ['tags' => json_encode($tags, JSON_UNESCAPED_UNICODE)]);
+}
+
+/** Reads a date typed by staff or found in a spreadsheet: 2026-03-31, 3/31/2026 or 3/31/26. Returns Y-m-d or null. */
+function parse_member_date(?string $text): ?string
+{
+    $text = trim((string)$text);
+    if ($text === '') return null;
+    foreach (['Y-m-d', 'n/j/Y', 'n/j/y', 'n-j-Y', 'Y/n/j'] as $f) {
+        $d = DateTimeImmutable::createFromFormat('!' . $f, $text);
+        $err = DateTimeImmutable::getLastErrors();
+        if ($d && (!$err || ($err['warning_count'] === 0 && $err['error_count'] === 0)) && (int)$d->format('Y') >= 1950) return $d->format('Y-m-d');
+    }
+    return null;
+}
+
+/** Finds a tier by name, slug or annual price ("Empresarial", "emprendedor", "450"). */
+function find_tier(string $text): ?array
+{
+    $key = mb_strtolower(trim($text), 'UTF-8');
+    if ($key === '') return null;
+    $key = strtr($key, ['$' => '', ',' => '']);
+    foreach (rows('SELECT * FROM tiers ORDER BY price DESC') as $t) {
+        $name = mb_strtolower($t['name'], 'UTF-8');
+        if ($key === $t['slug'] || $key === $name || (is_numeric($key) && (float)$key === (float)$t['price'])
+            || str_starts_with($name, $key) || str_starts_with($key, $t['slug'])) return $t;
+    }
+    return null;
+}
+
+/**
+ * Makes a contact (or any email) a member with a tier and dates, or updates the membership if it exists.
+ * Creates their portal account if needed, without emailing them: the first renewal email carries a link to set a password.
+ * Status follows the expiry date: active if it is in the future, expired if it has passed.
+ * $f: tier_id, expires (Y-m-d), joined (Y-m-d, optional), name, company, phone, status ('cancelled' to override).
+ * Returns ['member_id' => int, 'status' => string, 'created' => bool].
+ */
+function make_member(string $email, array $f): array
+{
+    $email = strtolower(trim($email));
+    $c = row('SELECT * FROM contacts WHERE email = ?', [$email]);
+    $name = trim((string)($f['name'] ?? '')) ?: trim(($c['first_name'] ?? '') . ' ' . ($c['last_name'] ?? ''));
+    $company = trim((string)($f['company'] ?? '')) ?: ($c['company'] ?? '');
+    $phone = trim((string)($f['phone'] ?? '')) ?: ($c['phone'] ?? '');
+    if ($name === '') $name = $company !== '' ? $company : explode('@', $email)[0];
+
+    $expires = to_utc($f['expires'] . ' 23:59');
+    $joined = !empty($f['joined']) ? to_utc($f['joined'] . ' 00:00') : utc_plus('-1 year', $expires);
+    $status = ($f['status'] ?? '') === 'cancelled' ? 'cancelled' : ($expires > now_utc() ? 'active' : 'expired');
+
+    $uid = (int)(val('SELECT id FROM users WHERE email = ?', [$email]) ?? 0);
+    if (!$uid) $uid = create_user($email, $name, bin2hex(random_bytes(16)));
+    $m = row('SELECT * FROM members WHERE user_id = ?', [$uid]);
+    // Imported lapsed members count as already told about the expiry; the after-expiry reminders still go out.
+    $fields = ['tier_id' => (int)$f['tier_id'], 'status' => $status, 'joined_at' => $joined, 'expires_at' => $expires,
+        'last_reminder_days' => $status === 'active' ? null : 0];
+    if ($m) {
+        if ($company !== '' && $m['company_name'] === '') $fields['company_name'] = $company;
+        if ($phone !== '' && $m['phone'] === '') $fields['phone'] = $phone;
+        update('members', (int)$m['id'], $fields);
+        $mid = (int)$m['id'];
+    } else {
+        $mid = insert('members', $fields + ['user_id' => $uid, 'contact_name' => $name, 'company_name' => $company, 'phone' => $phone,
+            'bio' => '', 'notes' => '', 'created_at' => now_utc()]);
+    }
+    crm_upsert($email, ['user_id' => $uid, 'source' => 'import', 'first_name' => first_name($name), 'last_name' => last_name($name), 'company' => $company, 'phone' => $phone]);
+    crm_set_member_tag($email, $status === 'active');
+    return ['member_id' => $mid, 'status' => $status, 'created' => !$m];
 }
 
 /** Shared hosting has no background workers, so also run the renewal job lazily once a day. */
