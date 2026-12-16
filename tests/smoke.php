@@ -164,6 +164,41 @@ check(str_contains($a->body, 'already sent'), 'campaign cannot be sent twice');
 $a->get('/admin/renewals'); $a->post('/admin/renewals');
 check(str_contains($a->body, 'Renewal run complete'), 'renewal job runs');
 
+echo "Members from contacts and imported members\n";
+$a->get('/admin/crm/contacts?q=import.one');
+preg_match('/\?edit=(\d+)#edit">import\.one@example\.com/', $a->body, $cm);
+$a->get('/admin/crm/contacts?edit=' . ($cm[1] ?? 0));
+check(str_contains($a->body, 'Mark as member'), 'contact edit offers "Mark as member"');
+$a->post('/admin/crm/contacts', ['action' => 'member', 'id' => $cm[1] ?? 0, 'tier_id' => 3, 'joined' => '', 'expires' => date('Y-m-d', strtotime('+5 days'))]);
+check(str_contains($a->url, '/admin/members/') && str_contains($a->body, 'badge-green') && str_contains($a->body, 'Uno Apellido'), 'contact becomes an active member');
+$a->get('/admin/crm/contacts?q=news.reader');
+preg_match('/name="ids\[\]" value="(\d+)"/', $a->body, $bm);
+$a->post('/admin/crm/contacts', ['action' => 'bulk_member', 'ids' => [$bm[1] ?? 0], 'tier_id' => 1, 'expires' => date('n/j/Y', strtotime('-400 days'))]);
+check(str_contains($a->body, '0 active, 1 expired'), 'ticked contacts become expired members');
+$csv = "email,tier,expires,joined,name,company,phone\n"
+    . 'lapsed.45@example.com,Empresarial,' . date('Y-m-d', strtotime('-45 days')) . ",,Ana Lapsa,Lapsa SA,\n"
+    . 'lapsed.200@example.com,$150,' . date('n/j/Y', strtotime('-200 days')) . ",,Beto Viejo,,\n"
+    . 'current.one@example.com,corporativo,' . date('Y-m-d', strtotime('+200 days')) . ',' . date('Y-m-d', strtotime('-165 days')) . ",Cora Actual,Actual Inc,305-555-0199\n"
+    . "bad.tier@example.com,Platinum,2027-01-01\nbad.date@example.com,Estudiante,someday\n";
+$a->get('/admin/members?import=1'); $a->post('/admin/members', ['action' => 'import', 'csv' => $csv]);
+check(str_contains($a->body, 'Imported 3 member(s): 1 active, 2 expired') && str_contains($a->body, 'Skipped 2 row(s)'), 'member CSV import with tiers by name or price, US dates, bad rows reported');
+$a->get('/admin/members?q=Cora'); check(str_contains($a->body, 'Actual Inc') && str_contains($a->body, 'Corporativo'), 'imported member listed');
+$a->get('/admin/renewals'); $a->post('/admin/renewals');
+check(str_contains($a->body, '1 reminder(s) sent') && str_contains($a->body, '2 lapsed member(s) reminded'), 'renewal job reminds the 5-day member and the two recently lapsed members only');
+$a->post('/admin/renewals');
+check(str_contains($a->body, '0 reminder(s) sent') && str_contains($a->body, '0 lapsed member(s) reminded'), 'reminders are not repeated');
+check(str_contains($a->body, '90 days after') && str_contains($a->body, '30 days after'), 'renewals page shows after-expiry reminders');
+$a->get('/admin/emails');
+preg_match('/\?id=(\d+)">We miss you/', $a->body, $em);
+$a->get('/admin/emails?id=' . ($em[1] ?? 0));
+$mail = html_entity_decode(html_entity_decode($a->body));
+check(preg_match('#/reset\?token=([a-f0-9]{64})&(?:amp;)?return=%2Fportal%2Fbilling#', $mail, $tm) === 1, 'lapsed email to a never-signed-in member has a set-password link');
+$lp = new Browser($base);
+$lp->get('/reset?token=' . ($tm[1] ?? '') . '&return=%2Fportal%2Fbilling');
+$lp->post('/reset', ['token' => $tm[1] ?? '', 'return' => '/portal/billing', 'password' => 'Lapsed12345']);
+$lp->post('/login', ['email' => str_contains($mail, 'lapsed.45') ? 'lapsed.45@example.com' : 'lapsed.200@example.com', 'password' => 'Lapsed12345', 'return' => '/portal/billing']);
+check(str_contains($lp->url, '/portal/billing') && str_contains($lp->body, 'Renew membership'), 'set password then lands on the renewal page');
+
 $a->get('/admin/export?type=members'); check(str_contains($a->body, 'company,contact,email') && str_contains($a->body, 'Andes Coffee'), 'members CSV export');
 $a->get('/admin/export?type=contacts'); check(str_contains($a->body, 'import.one@example.com'), 'contacts CSV export');
 

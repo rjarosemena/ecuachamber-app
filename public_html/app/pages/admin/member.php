@@ -26,8 +26,8 @@ if (is_post()) {
         'company_name' => p('company_name'), 'contact_name' => p('contact_name'), 'phone' => p('phone'), 'website' => p('website'), 'industry' => p('industry'),
         'city' => p('city'), 'bio' => p('bio'), 'notes' => p('notes'), 'show_in_directory' => p_bool('show_in_directory') ? 1 : 0, 'auto_renew' => p_bool('auto_renew') ? 1 : 0,
         'joined_at' => p('joined') !== '' ? to_utc(p('joined') . ' 00:00') : null,
-        'expires_at' => p('expires') !== '' ? to_utc(p('expires') . ' 23:59') : null,
-    ]);
+        'expires_at' => $expires = (p('expires') !== '' ? to_utc(p('expires') . ' 23:59') : null),
+    ] + ($expires !== $m['expires_at'] ? ['last_reminder_days' => null] : []));
     flash('Member saved.');
     redirect("/admin/members/$id");
 }

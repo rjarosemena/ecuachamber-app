@@ -2,7 +2,7 @@
 /**
  * Scheduled jobs for cPanel > Cron Jobs. Recommended: once an hour, so approved newsletters go out close to their send time.
  *   /usr/local/bin/php /home/YOUR_CPANEL_USER/public_html/app/cron.php
- * - Renewals (at most once a day): 30- and 7-day reminders, marks lapsed memberships expired.
+ * - Renewals (at most once a day): 30- and 7-day reminders, marks lapsed memberships expired, reminds lapsed members 30 and 90 days later.
  * - Newsletters (every run): creates the month's template draft on the create day if none was uploaded,
  *   and sends newsletters an admin approved once their send time has passed.
  */
@@ -24,7 +24,7 @@ migrate_schema();
 $last = setting('renewals_last_run');
 if (!$last || strtotime($last . ' UTC') < time() - 20 * 3600 || in_array('--renewals', $argv, true)) {
     $r = run_renewal_job();
-    echo date('c') . " renewals: {$r['reminded']} reminder(s), {$r['expired']} expired\n";
+    echo date('c') . " renewals: {$r['reminded']} reminder(s), {$r['expired']} expired, {$r['lapsed']} lapsed-member reminder(s)\n";
 }
 $n = run_newsletter_job();
 echo date('c') . ' newsletters: ' . ($n['created'] ? "draft #{$n['created']} created, " : '') . count($n['sent']) . " sent\n";

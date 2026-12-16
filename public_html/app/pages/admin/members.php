@@ -4,6 +4,30 @@ $title = 'Members';
 $statuses = ['pending', 'active', 'expired', 'cancelled'];
 $tiers = rows('SELECT * FROM tiers ORDER BY price DESC');
 
+if (is_post() && p('action') === 'import') {
+    // CSV: email, tier, expires, joined (optional), name, company, phone. Header row optional; existing members are updated.
+    $text = p('csv');
+    if (!empty($_FILES['file']['tmp_name']) && is_uploaded_file($_FILES['file']['tmp_name'])) $text = (string)file_get_contents($_FILES['file']['tmp_name']);
+    $text = preg_replace('/^\xEF\xBB\xBF/', '', $text);
+    $counts = ['active' => 0, 'expired' => 0, 'cancelled' => 0]; $problems = [];
+    foreach (lines($text) as $i => $line) {
+        $cols = array_map(fn($x) => trim($x, " \t\""), str_getcsv($line));
+        $email = strtolower($cols[0] ?? '');
+        if (!valid_email($email)) { if ($i > 0) $problems[] = 'Line ' . ($i + 1) . ': no valid email'; continue; }
+        $tier = find_tier($cols[1] ?? '');
+        $expires = parse_member_date($cols[2] ?? '');
+        $joined = parse_member_date($cols[3] ?? '');
+        if (!$tier) { $problems[] = "$email: unknown tier \"" . ($cols[1] ?? '') . '"'; continue; }
+        if (!$expires) { $problems[] = "$email: missing or unreadable expiry date \"" . ($cols[2] ?? '') . '"'; continue; }
+        $r = make_member($email, ['tier_id' => $tier['id'], 'expires' => $expires, 'joined' => $joined, 'name' => $cols[4] ?? '', 'company' => $cols[5] ?? '', 'phone' => $cols[6] ?? '']);
+        $counts[$r['status']]++;
+    }
+    $n = $counts['active'] + $counts['expired'];
+    if ($n) flash("Imported $n member(s): {$counts['active']} active, {$counts['expired']} expired. Renewal reminders will go out automatically.");
+    if ($problems) flash_error('Skipped ' . count($problems) . ' row(s): ' . implode('; ', array_slice($problems, 0, 10)) . (count($problems) > 10 ? '; …' : ''));
+    if (!$n && !$problems) flash_error('No rows found. The first column must be an email address.');
+    redirect('/admin/members');
+}
 if (is_post()) {
     // Add a member by hand (paid by check, or migrated from another system).
     $name = p('name'); $email = strtolower(p('email'));
@@ -45,6 +69,17 @@ $members = rows("SELECT m.*, u.email, t.name AS tier_name FROM members m JOIN us
     </table>
     <?php if (!$members): ?><div class="empty" style="margin:0 20px 20px">No members match.</div><?php endif ?>
 </div>
+<details class="card" id="import"<?= g('import') !== '' ? ' open' : '' ?>>
+    <summary>+ Import members from a spreadsheet (current and lapsed members, with expiry dates)</summary>
+    <p class="text-sm mt-2">Save your spreadsheet as CSV with these columns, in this order: <strong>email, tier, expires, joined, name, company, phone</strong>. Only the first three are required. Tier can be the name or the price (Benefactor, Corporativo, Empresarial, Emprendedor, Estudiante, or 2000, 750, 450, 150, 50). Dates can be written 2027-03-31 or 3/31/2027.</p>
+    <p class="text-xs text-muted">A future expiry date makes the member active; they get renewal reminders 30 and 7 days before it. A past date makes them expired; they get reminders 30 and 90 days after it (if it lapsed within the last year). Nobody is emailed at import. People already in Contacts keep their details, and existing members are updated rather than duplicated.</p>
+    <form method="post" enctype="multipart/form-data" class="stack-sm">
+        <?= csrf_field() ?><input type="hidden" name="action" value="import">
+        <input type="file" name="file" accept=".csv,text/csv" class="input">
+        <textarea name="csv" rows="4" placeholder="…or paste rows:&#10;ana@example.com,Empresarial,2027-03-31,2026-03-31,Ana Pérez,Andes Imports,305-555-0100&#10;luis@example.com,150,8/15/2026" class="input"></textarea>
+        <div><button class="btn btn-primary">Import members</button></div>
+    </form>
+</details>
 <details class="card">
     <summary>+ Add a member manually (paid by check, or migrating from another system)</summary>
     <form method="post" class="form-grid cols-3">
